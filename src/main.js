@@ -14,7 +14,7 @@ import { loadSoldier, loadOrion, loadMalia, loadNico, soldierReady, makeSoldier,
 import { initNico, spawnNico, talkNico } from './nico.js';
 import { LAIR_R, LAIRS, DRAGON_PL, DRAGON_VARIANTS, lairAt, initDragons, loadDragons, buildLairs, spawnDragons, updateDragon, dragonSlain } from './dragons.js';
 import {
-  CODEX, TIPS, CLASSES, VISORS, QUESTS, MASCAR_IDLE, BOT_NAMES, GUILDS,
+  CODEX, ALIGNMENTS, TIPS, CLASSES, VISORS, QUESTS, MASCAR_IDLE, BOT_NAMES, GUILDS,
   WORLD_CHAT, ZONE_CHAT, GOV_ANNOUNCE, LORE_REPLIES, GREET_REPLIES, ZURI_LINES, CANTINA_CHAT, PLAQUE, ORION_LINES, MALIA_LINES, RESIDENT_LINES, CROXIAN_LINES, SKILLS, ITEMS, RECIPES, NODES
 } from './data.js';
 
@@ -3648,7 +3648,7 @@ function reviveBot(b) {
 // ---- talking to them
 function allyDialog(b, who, text, extra) {
   b.talkT = 12;
-  dialog(who, b.name.toUpperCase(), `LV ${b.level} · ${b.alive ? (b.party ? 'FIGHTING AT YOUR SIDE' : (ZONE_IN[zoneAt(b.pos.x, b.pos.z)] || '').toUpperCase()) : 'FALLEN'}`, text, '', [
+  dialog(ALIGNMENTS[b.id] ? `${who} · ${ALIGNMENTS[b.id]}` : who, b.name.toUpperCase(), `LV ${b.level} · ${b.alive ? (b.party ? 'FIGHTING AT YOUR SIDE' : (ZONE_IN[zoneAt(b.pos.x, b.pos.z)] || '').toUpperCase()) : 'FALLEN'}`, text, '', [
     ...extra, partyOpt(b, (x, t) => allyDialog(x, who, t, extra)),
     { label: 'FAREWELL', fn: () => { b.talkT = 1.5; closeAllUI(); } },
   ]);
@@ -4427,17 +4427,17 @@ function talkMascar() {
   const D = G.D, q = curQ();
   Sound.sfx('click');
   if (D.q.st === 'available') {
-    dialog('GOVERNOR OF AD-NOSTRA', 'CROXIAN MASCAR', q.title.toUpperCase(), fmtQ(q.offer), `REWARD · ${q.xp} XP · ${q.cr} CREDITS`, [
+    dialog('GOVERNOR OF AD-NOSTRA · NEUTRAL GOOD', 'CROXIAN MASCAR', q.title.toUpperCase(), fmtQ(q.offer), `REWARD · ${q.xp} XP · ${q.cr} CREDITS`, [
       { label: 'NOT YET', fn: closeAllUI },
       { label: 'ACCEPT', gold: true, fn: () => { D.q.st = 'active'; D.q.p = 0; Sound.sfx('accept'); addChat('sys', null, `Quest accepted: ${q.title}`); updateTracker(); closeAllUI(); saveGame(); } }
     ]);
   } else if (D.q.st === 'active') {
-    dialog('GOVERNOR OF AD-NOSTRA', 'CROXIAN MASCAR', q.title.toUpperCase(), fmtQ(q.active) + `\n\nProgress: ${D.q.p} / ${q.count}`, '', [
-      { label: 'ASK ABOUT THE CITY', fn: () => dialog('GOVERNOR OF AD-NOSTRA', 'CROXIAN MASCAR', '', pick(MASCAR_IDLE), '', [{ label: 'FAREWELL', fn: closeAllUI }]) },
+    dialog('GOVERNOR OF AD-NOSTRA · NEUTRAL GOOD', 'CROXIAN MASCAR', q.title.toUpperCase(), fmtQ(q.active) + `\n\nProgress: ${D.q.p} / ${q.count}`, '', [
+      { label: 'ASK ABOUT THE CITY', fn: () => dialog('GOVERNOR OF AD-NOSTRA · NEUTRAL GOOD', 'CROXIAN MASCAR', '', pick(MASCAR_IDLE), '', [{ label: 'FAREWELL', fn: closeAllUI }]) },
       { label: 'FAREWELL', fn: closeAllUI }
     ]);
   } else {
-    dialog('GOVERNOR OF AD-NOSTRA', 'CROXIAN MASCAR', q.title.toUpperCase() + ' — COMPLETE', fmtQ(q.done), `REWARD · ${q.xp} XP · ${q.cr} CREDITS`, [
+    dialog('GOVERNOR OF AD-NOSTRA · NEUTRAL GOOD', 'CROXIAN MASCAR', q.title.toUpperCase() + ' — COMPLETE', fmtQ(q.done), `REWARD · ${q.xp} XP · ${q.cr} CREDITS`, [
       { label: 'COMPLETE QUEST', gold: true, fn: () => {
         Sound.sfx('quest'); D.credits += q.cr; gainXp(q.xp); D.completed++;
         addChat('sys', null, `Quest complete: ${q.title}. Received ${q.cr} credits.`);
@@ -4579,12 +4579,12 @@ function updateTargetFrame(force) {
     setT('t-name', t.name); setT('t-lvl', `${plText(t.pl)} · LV ${t.level}`); setT('t-sub', t.dragon ? 'DRAGON · SWORN TO THE CATHARSIS' : t.isBoss ? 'ELITE · REMNANT' : t.type === 'drone' ? 'MECHANICAL · REMNANT' : 'HOLLOWED · REMNANT');
     $('t-bar').style.display = ''; setW('t-hp', t.hp / t.maxHp); setT('t-hpt', `${Math.max(0, Math.ceil(t.hp))} / ${t.maxHp}`);
   } else if (t.kind === 'bot' && t.ally) {
-    setT('t-name', t.name); setT('t-lvl', 'LV ' + t.level); setT('t-sub', `${t.title.toUpperCase()}${t.party ? ' · WITH YOU' : ''}`);
+    setT('t-name', t.name); setT('t-lvl', 'LV ' + t.level); setT('t-sub', `${t.title.toUpperCase()}${ALIGNMENTS[t.id] ? ' · ' + ALIGNMENTS[t.id] : ''}${t.party ? ' · WITH YOU' : ''}`);
     $('t-bar').style.display = ''; setW('t-hp', t.hp / t.maxHp); setT('t-hpt', t.alive ? `${Math.ceil(t.hp)} / ${t.maxHp}` : 'FALLEN · RETURNING TO CONCORDIA');
   } else if (t.kind === 'bot') {
     setT('t-name', t.name); setT('t-lvl', 'LV ' + t.level); setT('t-sub', `${CLASSES[t.cls].name}${t.guild ? ' · ' + t.guild.toUpperCase() : ''}`);
     $('t-bar').style.display = ''; setW('t-hp', t.hp / t.maxHp); setT('t-hpt', 'ASCENDANT');
-  } else { setT('t-name', t.name); setT('t-lvl', ''); setT('t-sub', t.title.toUpperCase()); $('t-bar').style.display = 'none'; }
+  } else { setT('t-name', t.name); setT('t-lvl', ''); setT('t-sub', `${t.title.toUpperCase()}${ALIGNMENTS[t.id] ? ' · ' + ALIGNMENTS[t.id] : ''}`); $('t-bar').style.display = 'none'; }
   const tc = t.kind === 'enemy' ? PL_COL[plTag(t.pl)] : ''; if (_cache.get('tcol') !== tc) { _cache.set('tcol', tc); $('t-lvl').style.color = tc; }
   const ally = t.kind === 'bot' && !!t.ally; if (_cache.get('tally') !== ally) { _cache.set('tally', ally); $('t-bar').classList.toggle('ally', ally); }
 }

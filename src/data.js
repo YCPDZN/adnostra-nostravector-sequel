@@ -14,6 +14,9 @@
 //         Croxian and the Wanderer defeat Lord Zark and the Catharsis-turned Thomas Hawthorne
 //   2137  The game — Croxian Mascar is Governor of Ad-Nostra, on the African savannah
 
+// Alignments: shown in the Codex, in the dialogue header and on the target frame.
+export const ALIGNMENTS = { orion: 'CHAOTIC GOOD', mascar: 'NEUTRAL GOOD', malia: 'LAWFUL GOOD', nico: 'NEUTRAL GOOD' };
+
 export const CODEX = [
   { title: 'The Year 2137', tag: 'THE WORLD', body: [
     'Ad-Nostra — "to ours" — rises from the golden savannah of the African continent: a city of sandstone towers and glass spires, ringed by acacia and grassland that runs to the edge of the sky.',
@@ -25,18 +28,18 @@ export const CODEX = [
     'Orion Mascar fought through it. At his side for much of it was his apprentice, Thomas Hawthorne. The two fought together until the Siege of Harbin, in China. After Harbin, Hawthorne made his own path.',
     'In the winter of 2094, in the frozen city of Kaliningrad, with the war still raging, Orion\'s wife Talina gave birth to a son. They named him Croxian. The war ended the following year.'
   ]},
-  { title: 'Orion Mascar', tag: 'BORN 2069', body: [
+  { title: 'Orion Mascar', tag: 'BORN 2069 · CHAOTIC GOOD', body: [
     'Born in 2069, Orion Mascar came of age in the Third World War and survived the whole of it. He married Talina Alvarez, and their son Croxian was born in the last winter of the war.',
     'He trained Thomas Hawthorne, and he lived to see what his apprentice became.',
     'In Ad-Nostra his name is tied to one place above all: the Salt Lantern. It was in that cantina that Orion Mascar fought Daniel Brown.',
     'These days he walks the whole savannah with his greatsword, cutting down Remnants, and he will fight beside any Ascendant who asks. When the Remnants swarm someone, he calls them onto himself.'
   ]},
-  { title: 'Malia Mascar', tag: 'WIFE OF THE GOVERNOR', body: [
+  { title: 'Malia Mascar', tag: 'WIFE OF THE GOVERNOR · LAWFUL GOOD', body: [
     'She was born Malia de Toro. She took the Mascar name when she married the Governor.',
     'The Concord forbids the Governor to leave Ad-Nostra. His wife is under no such order. Malia Mascar goes out to the Scorched Veld, the Echo Plains and the Crater herself, with a short energy blade in one hand and a Concord mending kit within reach of the other.',
     'Ascendants who fight beside her say she closes wounds faster than the Remnants can open them.'
   ]},
-  { title: 'Nico Brown', tag: 'BORN 2000 · AWOKE 2123', body: [
+  { title: 'Nico Brown', tag: 'BORN 2000 · AWOKE 2123 · NEUTRAL GOOD', body: [
     'Nico was born in the year 2000. Some time in the 2030s she was frozen cryogenically, and she did not wake until 2123, into a world that had forgotten hers.',
     'Not long after she woke, she met Croxian Mascar, long before he met Malia de Toro. They had one night together, and she conceived his son.',
     'She married Daniel Brown, the man Orion Mascar fought in the Salt Lantern.',
@@ -87,7 +90,7 @@ export const CODEX = [
     'It was there, in 2127, that the war against the Catharsis was decided. Croxian Mascar stood with the Wanderer, the same wanderer who had helped him leave Terra Imperia. Together they defeated Lord Zark, and the Catharsis-turned Thomas Hawthorne.',
     'Croxian rarely speaks of Carax. When he does, he speaks of the Wanderer, never of himself.'
   ]},
-  { title: 'Croxian Mascar', tag: 'GOVERNOR OF AD-NOSTRA', body: [
+  { title: 'Croxian Mascar', tag: 'GOVERNOR OF AD-NOSTRA · NEUTRAL GOOD', body: [
     'Born 2094 in Kaliningrad, during the Third World War, to Orion Mascar and Talina Mascar (née Alvarez).',
     'Once a soldier of Terra Imperia. He walked away from it, then helped the Wanderer bring down Lord Zark and the Catharsis-turned Thomas Hawthorne at Carax in 2127.',
     'Today he governs Ad-Nostra from Concordia Plaza on the harbour, beneath a statue raised in his honour against his wishes. He still wears his Carax armour, its seams lit with cyan.'
