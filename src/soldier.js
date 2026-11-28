@@ -16,11 +16,14 @@ export const MOVE_DUR = { flip: 0.5, bj: 0.62, roll: 0.5, landHard: 0.55, landSo
 // orion:   Orion Mascar, the Governor's father, who wanders the map (see main.js).
 // malia:   Malia Mascar, the Governor's wife, who strolls the plaza and the Salt Lantern. Her left hand rests on her hip.
 // nico:    Nico Brown, who walks between the Salt Lantern and the Lantern Market (see nico.js).
+// james:   James Brown, Pontifex Maximus (see james.js). His scythe is part of his mesh, rigid in his right fist; his left
+//          fist is kept on the shaft by a small two-bone IK (grip: where it holds the shaft, in the right hand's frame).
 const MODELS = {
   soldier: { script: 'assets/soldier.js', global: 'SOLDIER_GLB_B64', mesh: 'soldier', lod: 'soldier_lod', energyGlow: true, proto: null, lodGeo: null },
   orion: { script: 'assets/orion.js', global: 'ORION_GLB_B64', mesh: 'orion', lod: 'orion_lod', energyGlow: false, proto: null, lodGeo: null },
   malia: { script: 'assets/malia.js', global: 'MALIA_GLB_B64', mesh: 'malia', lod: 'malia_lod', energyGlow: false, proto: null, lodGeo: null },
   nico: { script: 'assets/nico.js', global: 'NICO_GLB_B64', mesh: 'nico', lod: 'nico_lod', energyGlow: false, proto: null, lodGeo: null },
+  james: { script: 'assets/james.js', global: 'JAMES_GLB_B64', mesh: 'james', lod: 'james_lod', energyGlow: false, proto: null, lodGeo: null, grip: true },
 };
 export const soldierReady = (model = 'soldier') => !!MODELS[model].proto;
 
@@ -35,6 +38,22 @@ function antiSparkle(m) {
   const rm = LOOK.roughMin.toFixed(3);
   m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n\troughnessFactor = max(roughnessFactor, ${rm});`); };
   m.customProgramCacheKey = () => 'antiSparkle' + rm;
+}
+
+// A few vertices of the soldier export have zero-length normals (64 in the full model, 4 in its distant copy). A zero
+// normal shades as NaN, and the bloom pass smeared each NaN pixel over the whole frame: the full-screen flicker on desktop
+// and mobile whenever an Ascendant stood at the right angle. Give each one the normal of the surface around it.
+function fixNormals(geo) {
+  const n = geo.attributes.normal; if (!n) return 0;
+  const bad = [];
+  for (let i = 0; i < n.count; i++) { const x = n.getX(i), y = n.getY(i), z = n.getZ(i); if (!(x * x + y * y + z * z > 1e-8)) bad.push(i); }
+  if (!bad.length) return 0;
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', geo.attributes.position); if (geo.index) g.setIndex(geo.index);
+  g.computeVertexNormals();
+  const c = g.attributes.normal;
+  for (const i of bad) { let x = c.getX(i), y = c.getY(i), z = c.getZ(i); if (!(x * x + y * y + z * z > 1e-8)) { x = 0; y = 1; z = 0; } n.setXYZ(i, x, y, z); }
+  n.needsUpdate = true; g.dispose();
+  return bad.length;
 }
 
 async function loadRigged(model) {
@@ -56,9 +75,11 @@ async function loadRigged(model) {
     lod.parent.remove(lod);
     const g = lod.geometry.index ? lod.geometry.toNonIndexed() : lod.geometry.clone();
     for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'color'].includes(k)) g.deleteAttribute(k);
+    fixNormals(g);
     M.lodGeo = g;
   }
   const mesh = root.getObjectByName(M.mesh);
+  fixNormals(mesh.geometry);
   mesh.material.envMapIntensity = 1.0;
   mesh.material.normalScale.set(1, -1); // glTF normal map, no tangents (GLTFLoader convention)
   M.proto = root;
@@ -67,6 +88,7 @@ export const loadSoldier = () => loadRigged('soldier');
 export const loadOrion = () => loadRigged('orion');
 export const loadMalia = () => loadRigged('malia');
 export const loadNico = () => loadRigged('nico');
+export const loadJames = () => loadRigged('james');
 
 // ---------------------------------------------------------------- channels
 const BONES = ['hips', 'spine', 'chest', 'neck', 'head', 'clavL', 'uarmL', 'farmL', 'handL', 'thighL', 'shinL', 'footL', 'clavR', 'uarmR', 'farmR', 'handR', 'thighR', 'shinR', 'footR'];
@@ -150,6 +172,29 @@ const ACT_SRC = {
     'uarmR.x': [[0, -0.2], [0.3, -0.4], [1, -0.2]], 'uarmL.x': [[0, -0.2], [0.3, -0.4], [1, -0.2]],
     'farmR.x': [[0, -0.5], [0.3, -0.2], [1, -0.5]], 'farmL.x': [[0, -0.5], [0.3, -0.2], [1, -0.5]],
     'spine.x': [[0, 0], [0.3, -0.2], [0.8, -0.2], [1, 0]], 'neck.x': [[0, 0], [0.3, -0.4], [0.8, -0.4], [1, 0]] } },
+  // James Brown's scythe (two hands, the blade high on his left). The swings come from the hips, chest and right arm
+  // together; the left fist follows the shaft by IK, so only the right arm and the body need keys.
+  reapA: { dur: 0.72, ch: { // wind the blade up over his left shoulder, then reap it down across in front of him to his right
+    'chest.y': [[0, 0.3], [0.3, 0.7], [0.46, 0.1], [0.6, -0.7], [0.78, -0.75], [1, 0.3]], 'hips.y': [[0, 0.1], [0.3, 0.3], [0.6, -0.25], [1, 0.1]],
+    'spine.x': [[0, 0.15], [0.3, 0.05], [0.6, 0.3], [1, 0.15]],
+    'uarmR.x': [[0, -0.4], [0.3, -0.6], [0.46, -1.1], [0.6, -1.0], [0.78, -0.6], [1, -0.4]], 'uarmR.z': [[0, -0.15], [0.3, -0.3], [0.46, 0.15], [0.6, 0.4], [0.78, 0.2], [1, -0.15]],
+    'farmR.x': [[0, -0.35], [0.3, -0.6], [0.46, -0.3], [0.6, -0.2], [0.78, -0.3], [1, -0.35]],
+    'handR.x': [[0, 0.35], [0.3, 0.3], [0.46, 0.7], [0.6, 0.9], [0.78, 0.4], [1, 0.35]], 'handR.z': [[0, 0], [0.3, 0.6], [0.46, -0.3], [0.6, -1.2], [0.78, -1.6], [1, 0]],
+    'hipsY': [[0, -0.1], [0.3, -0.08], [0.62, -0.18], [1, -0.1]] } },
+  reapB: { dur: 0.68, ch: { // and back: from low on his right, a rising backhand that carries the blade up over his left shoulder
+    'chest.y': [[0, 0.3], [0.28, -0.75], [0.5, 0.2], [0.68, 0.75], [1, 0.3]], 'hips.y': [[0, 0.1], [0.28, -0.25], [0.68, 0.3], [1, 0.1]],
+    'spine.x': [[0, 0.15], [0.28, 0.3], [0.68, 0.05], [1, 0.15]],
+    'uarmR.x': [[0, -0.4], [0.28, -0.6], [0.5, -1.2], [0.68, -0.8], [1, -0.4]], 'uarmR.z': [[0, -0.15], [0.28, 0.2], [0.5, -0.1], [0.68, -0.3], [1, -0.15]],
+    'farmR.x': [[0, -0.35], [0.28, -0.3], [0.5, -0.4], [0.68, -0.6], [1, -0.35]],
+    'handR.x': [[0, 0.35], [0.28, 0.4], [0.5, 0.5], [0.68, 0.3], [1, 0.35]], 'handR.z': [[0, 0], [0.28, -1.6], [0.5, 0.4], [0.68, 0.6], [1, 0]],
+    'hipsY': [[0, -0.1], [0.28, -0.16], [1, -0.1]] } },
+  harvest: { dur: 0.88, ch: { // the finisher: the scythe raised high, then the blade driven down in front of him with a dip of the hips
+    'chest.y': [[0, 0.3], [0.4, 0.25], [0.62, 0.0], [1, 0.3]], 'chest.x': [[0, 0], [0.4, -0.15], [0.62, 0.2], [0.8, 0.2], [1, 0]],
+    'spine.x': [[0, 0.15], [0.4, -0.2], [0.62, 0.5], [0.8, 0.5], [1, 0.15]],
+    'uarmR.x': [[0, -0.4], [0.4, -2.0], [0.62, -0.9], [0.8, -0.7], [1, -0.4]], 'uarmR.z': [[0, -0.15], [0.4, 0.25], [0.62, 0.3], [1, -0.15]],
+    'farmR.x': [[0, -0.35], [0.4, -0.4], [0.62, -0.2], [0.8, -0.3], [1, -0.35]],
+    'handR.x': [[0, 0.35], [0.4, 1.3], [0.62, 1.2], [0.8, 1.6], [1, 0.35]], 'handR.z': [[0, 0], [0.4, 0.1], [0.62, -0.4], [0.8, -0.3], [1, 0]],
+    'hipsY': [[0, -0.1], [0.45, -0.04], [0.64, -0.24], [0.8, -0.24], [1, -0.1]] } },
   wave: { dur: 1.2, ch: {
     'uarmR.z': [[0, -0.1], [0.2, -2.5], [0.85, -2.5], [1, -0.1]], 'farmR.z': [[0, 0], [0.2, -0.5], [0.35, 0.2], [0.5, -0.5], [0.65, 0.2], [0.85, -0.3], [1, 0]],
     'farmR.x': [[0, -0.3], [0.2, -0.4], [1, -0.3]], 'neck.y': [[0, 0], [0.2, -0.2], [1, 0]] } },
@@ -171,7 +216,7 @@ function mirrorAct(src) {
 ACT_SRC.stabL = mirrorAct(ACT_SRC.stabR);
 const ACTS = {};
 for (const [name, a] of Object.entries(ACT_SRC)) ACTS[name] = { name, dur: a.dur, ch: Object.entries(a.ch).map(([k, keys]) => [CH[k], keys]) };
-const COMBOS = { blade: ['slashA', 'slashB', 'heavy'], greatsword: ['slashA', 'heavy', 'slashB', 'heavy'], daggers: ['stabR', 'stabL', 'stabR', 'spin'], staff: ['cast'], none: ['slashA', 'slashB'] };
+const COMBOS = { blade: ['slashA', 'slashB', 'heavy'], greatsword: ['slashA', 'heavy', 'slashB', 'heavy'], daggers: ['stabR', 'stabL', 'stabR', 'spin'], staff: ['cast'], scythe: ['reapA', 'reapB', 'reapA', 'harvest'], none: ['slashA', 'slashB'] };
 const HINTS = { slam: 'slam', guard: 'guard', restore: 'heal', bolt: 'cast', chain: 'cast', lance: 'lance', judge: 'heavy', wave: 'wave', salute: 'salute', cast: 'cast', blink: 'spin' };
 
 // ---------------------------------------------------------------- weapons (on the hand bones)
@@ -252,6 +297,8 @@ export function makeSoldier({ model = 'soldier', energy = 0x3ee6ff, accent = 0x3
   if (w.userData.orb) group.userData.orb = w.userData.orb;
   const rig = {
     isSoldier: true, group, pivot, bones: BONES.map(n => B[n]), hipsRest: B.hips.position.y, weapon, mesh, hold: hold ? hold.map(n => BONES.indexOf(n)) : null,
+    // two-handed grip: where the left wrist sits in the right hand's frame in the bind pose (both bones rest unrotated)
+    grip: MD.grip ? { at: (root.updateMatrixWorld(true), B.handR.worldToLocal(B.handL.getWorldPosition(new THREE.Vector3()))), w: 0, B } : null,
     st: { lx: null, lz: 0, lyaw: 0, yawRate: 0, spd: 0, vy: 0, ly: 0, phase: Math.random() * TAU, seed: Math.random() * 100, air: 0, slide: 0, glide: 0, combat: 0,
       act: null, actT: 0, combo: 0, lastAtk: 0, C: new Float32Array(NCH), T: new Float32Array(NCH), Q: new Float32Array(NCH), flipWas: 0, bjWas: 0, rollWas: 0 },
     farBake: () => ({ key: model, body: MD.lodGeo, glow: null }),
@@ -273,6 +320,7 @@ function poseIdle(p, w, t, st, weapon) {
   if (weapon === 'greatsword') { R(p, 'uarmR', -0.05, 0, -0.1, w); R(p, 'farmR', -0.2, 0, 0, w); R(p, 'handR', 0.25, 0, 0, w); } // point down beside the boot
   if (weapon === 'staff') { R(p, 'uarmR', -0.12, 0, -0.18, w); R(p, 'farmR', -0.75, -0.2, 0, w); R(p, 'handR', 0.85, 0, 0, w); }
   if (weapon === 'daggers') { M(p, 'uarm', 0, 0, 0.08, w); M(p, 'farm', -0.15, 0, 0, w); }
+  if (weapon === 'scythe') { R(p, 'uarmR', -0.04, 0, 0.1, w); R(p, 'farmR', 0.22, 0, 0, w); S(p, 'chest.y', -0.06, w); } // the scythe held across him, as he stands in the model
 }
 function poseCombat(p, w, t, weapon) {
   crouch(p, 0.14, w);
@@ -280,6 +328,7 @@ function poseCombat(p, w, t, weapon) {
   S(p, 'spine.x', 0.15, w); S(p, 'chest.y', 0.3, w); S(p, 'neck.y', -0.3, w); S(p, 'hips.y', 0.1, w);
   S(p, 'hipsY', 0.012 * Math.sin(t * 5), w);
   if (weapon === 'staff') { R(p, 'uarmR', -0.6, 0, -0.1, w); R(p, 'farmR', -0.85, 0, 0, w); R(p, 'handR', 1.4, 0, 0, w); R(p, 'uarmL', -0.75, 0, 0.3, w); R(p, 'farmL', -1.3, 0, 0, w); }
+  else if (weapon === 'scythe') { R(p, 'uarmR', -0.4, 0, -0.15, w); R(p, 'farmR', -0.35, 0, 0, w); R(p, 'handR', 0.35, 0, 0, w); S(p, 'hips.y', 0.0, w); } // blade tipped toward the enemy
   else { R(p, 'uarmR', -0.7, 0, -0.25, w); R(p, 'farmR', -1.3, 0, 0, w); R(p, 'uarmL', -0.5, 0, 0.3, w); R(p, 'farmL', -1.65, 0, 0, w); }
 }
 // one leg of a gait cycle; ph is that leg's phase
@@ -305,6 +354,11 @@ function poseGait(p, w, ph, k, weapon) {
   // arms: counter-swing to the legs, or the swept-back "ninja run" when sprinting with blades
   const ninja = (weapon === 'blade' || weapon === 'greatsword' || weapon === 'daggers' || weapon === 'none') ? spr : 0;
   const armA = (0.3 + 0.6 * run) * (1 - ninja), elbow = 0.25 + 1.1 * run;
+  if (weapon === 'scythe') {   // a two-handed scythe doesn't swing with the stride: carry it across the body, a little forward when running
+    R(p, 'uarmL', 0.05 * sL, 0, 0, w);
+    R(p, 'uarmR', -0.08 * sL - 0.25 * run, 0, 0.05, w); R(p, 'farmR', 0.15 - 0.3 * run, 0, 0, w); R(p, 'handR', 0.25 * run, 0, 0, w);
+    return;
+  }
   R(p, 'uarmL', armA * sL, 0, 0.1 + 0.05 * run, w); R(p, 'farmL', -elbow - 0.25 * Math.max(0, -sL) * run, 0, 0, w);
   if (weapon === 'staff' && spr > 0) {
     R(p, 'uarmR', armA * -sL * (1 - spr) + 0.85 * spr, 0, -0.1 - 0.15 * spr, w); R(p, 'farmR', -elbow * (1 - spr) - 0.35 * spr, 0, 0, w);
@@ -458,4 +512,42 @@ export function animSoldier(r, e, dt, t, visible = true) {
   bones[0].position.y = r.hipsRest + C[CH.hipsY];
   r.pivot.position.y = 1.0 + C[CH.pivDY];
   r.pivot.rotation.set(C[CH.pivX], C[CH.pivY], C[CH.pivZ]);
+  if (r.grip) {   // keep the left fist on the shaft, except when he lets go (falls, dances, waves or salutes)
+    const off = dead || e.danceT > 0 || (st.act && LETGO.has(st.act.name));
+    r.grip.w += ((off ? 0 : 1) - r.grip.w) * (1 - Math.exp(-dt * (off ? 10 : 6)));
+    if (r.grip.w > 0.01) solveGrip(r, r.grip.w);
+  }
+}
+
+// ---------------------------------------------------------------- two-handed grip (left arm IK)
+const LETGO = new Set(['wave', 'salute', 'heal']);
+const _gT = new THREE.Vector3(), _gS = new THREE.Vector3(), _gE = new THREE.Vector3(), _gH = new THREE.Vector3(), _gN = new THREE.Vector3(), _gA = new THREE.Vector3(), _gB = new THREE.Vector3();
+const _gQ = new THREE.Quaternion(), _gP = new THREE.Quaternion(), _gW = new THREE.Quaternion(), _gR = new THREE.Quaternion();
+// turn bone o by the world-space rotation q (applied on top of its current world orientation)
+function turnWorld(o, q) {
+  o.parent.getWorldQuaternion(_gP); o.getWorldQuaternion(_gW);
+  o.quaternion.copy(_gP.invert().multiply(q).multiply(_gW)); o.updateMatrixWorld(true);
+}
+function solveGrip(r, w) {
+  const B = r.grip.B;
+  r.group.updateMatrixWorld(true);
+  // the target: the grip point on the shaft, carried by the right hand; blended from where the hand already is by w
+  const S = B.uarmL.getWorldPosition(_gS), E = B.farmL.getWorldPosition(_gE), H = B.handL.getWorldPosition(_gH);
+  B.handR.localToWorld(_gT.copy(r.grip.at));
+  if (w < 1) _gT.lerp(H, 1 - w);
+  const a = _gA.subVectors(E, S).length(), b = _gB.subVectors(H, E).length();
+  const c = Math.min(Math.max(_gN.subVectors(_gT, S).length(), Math.abs(a - b) + 1e-4), (a + b) * 0.999);
+  // 1. bend the elbow so the wrist is c from the shoulder
+  const u = _gA.subVectors(E, S), l = _gB.subVectors(H, E);
+  const phi = u.angleTo(l), phiD = Math.PI - Math.acos(clamp((a * a + b * b - c * c) / (2 * a * b), -1, 1));
+  _gN.crossVectors(u, l); if (_gN.lengthSq() < 1e-10) _gN.set(1, 0, 0).applyQuaternion(B.chest.getWorldQuaternion(_gQ));
+  _gN.normalize();
+  turnWorld(B.farmL, _gR.setFromAxisAngle(_gN, phiD - phi));
+  // 2. swing the upper arm so the wrist lands on the target
+  B.handL.getWorldPosition(_gH);
+  turnWorld(B.uarmL, _gR.setFromUnitVectors(_gA.subVectors(_gH, S).normalize(), _gB.subVectors(_gT, S).normalize()));
+  // 3. the left fist turns with the right one, as it was holding the shaft in the bind pose
+  B.farmL.getWorldQuaternion(_gP); B.handR.getWorldQuaternion(_gW);
+  _gQ.copy(_gP).invert().multiply(_gW);
+  B.handL.quaternion.slerp(_gQ, w); B.handL.updateMatrixWorld(true);
 }
