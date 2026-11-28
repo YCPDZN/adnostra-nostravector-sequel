@@ -46,6 +46,12 @@ export const CODEX = [
     'In 2125 she was in labour with her son when a lion came for her, and Orion Mascar and the Wanderer killed it. She named the boy Orion Brown, for the man who saved them both and for Orion\'s Belt.',
     'She lives in Ad-Nostra now, and she does not sit still. She walks the city and hunts the Remnants in the Dry Reservoir, the Ashfall Tenements and the Sunken Rail Yards with a pair of daggers, and she will fight beside any Ascendant who asks. Between hunts she stops in at the Salt Lantern, to stand by the plaque.'
   ]},
+  { title: 'James Brown', tag: 'PONTIFEX MAXIMUS', body: [
+    'Before his death, James Brown was a British explorer in the service of the Human Federation of Sol.',
+    'Thomas Hawthorne raised him from the dead, and for a time James stood with Terra Imperia. He has since renounced every one of those old affiliations.',
+    'He is no relation to Nico Brown, nor to Daniel Brown, whatever the regulars at the Salt Lantern would like to believe.',
+    'He carries the title Pontifex Maximus, and a great scythe edged in crimson. He walks the city and hunts the Remnants in the Dry Reservoir, the Ashfall Tenements and the Sunken Rail Yards, and he stops at nothing to protect Ad-Nostra from those who would harm it. He will fight beside any Ascendant who asks.'
+  ]},
   { title: 'The Outer Wards', tag: 'THE CITY', body: [
     'Ad-Nostra did not stop at the old rampart. The city grew outward in every direction until a new wall had to be raised nearly twice as far out, and the districts in between were never properly reclaimed.',
     'East, past the Scorched Veld, the Sunken Rail Yards rust in the grass. West, past the Echo Plains, the Ashfall Tenements still smoulder. South of the Salt Lantern lies the Dry Reservoir, drained in the war, where the Catharsis has taken root in the silt.',
@@ -323,6 +329,8 @@ export const GUILDS = ['Concord Legion','Savannah Watch','Lantern Regulars','Pal
 
 export const WORLD_CHAT = [
   'did you know nico brown is from the year 2000? like actually from it',
+  'no, james brown is NOT related to nico. or daniel. please stop asking him',
+  'the pontifex just took three hollowed off me with one swing of that scythe',
   'LFG crater remnant, need 2 more',
   'anyone know where the beacon shards spawn? crater right?',
   'first round at the Salt Lantern is on me tonight',
@@ -357,6 +365,7 @@ export const ZONE_CHAT = [
 ];
 export const CANTINA_CHAT = [
   'nico\'s at the plaque again. nobody bother her',
+  'the pontifex is standing by the door again. watching it like it owes him money',
   'zuri another round please',
   'that\'s the spot. right there. where orion fought daniel brown',
   'who keeps playing that song',
@@ -478,4 +487,28 @@ export const NICO_LINES = {
   partSay: ['Take care out there.', 'Mind the Remnants. And the lions.'],
   fallen: ['Not like this... not again...', 'Back to the plaza, then...'],
   back: ['I\'m up. Coming to you.', 'Concordia again. On my way back.'],
+};
+
+// James Brown: Pontifex Maximus. A British explorer for the Human Federation of Sol until his death; raised from the dead by
+// Thomas Hawthorne; has renounced Terra Imperia. No relation to Nico Brown or Daniel Brown.
+export const JAMES_LINES = {
+  greet: [
+    'James Brown. Pontifex Maximus.\n\nAnd before you ask: no relation to Nico, and none to Daniel either. It\'s a common enough name where I come from.',
+    'One of the Governor\'s Ascendants. Good. Ad-Nostra can\'t have too many people willing to stand in front of it.',
+    'Mind the blade. It\'s sharper than it looks, and it looks very sharp.',
+  ],
+  hawthorne: 'I died. I\'ll spare you the details; I don\'t much care for them myself.\n\nThen Thomas Hawthorne decided I wasn\'t finished, and brought me back. For a while I served him for it, and I called that gratitude.\n\nIt wasn\'t. A debt to a man like Hawthorne isn\'t something you pay. It\'s something you walk away from.',
+  sol: 'Before all of that I was an explorer. British, and working for the Human Federation of Sol: surveying, charting, going where the maps ran out and drawing new ones.\n\nI miss it some days. But I\'ve found something worth more to me than an empty map.',
+  imperia: 'I stood with Terra Imperia once. I\'ve renounced it, all of it, and I would do it again tomorrow.\n\nThe Governor took that road before I did. There\'s some comfort in the company.',
+  city: 'I\'ve been given a second life, and I don\'t intend to waste it.\n\nThis city is the best thing I\'ve seen in either of them. Anyone who comes here to harm it will have to come through me, and I don\'t stop.',
+  browns: 'No relation. Truly.\n\nHalf the Lantern has asked whether I\'m Nico\'s long-lost cousin, and the other half asks after Daniel. Brown is a common English name. I\'m sorry to disappoint everyone.',
+  join: 'Lead on.\n\nI\'ll keep them off you. If I fall, I\'ll get up again in Concordia Plaza and come and find you. I\'ve had practice at coming back.',
+  part: 'As you wish.\n\nI\'ll be out in the Rail Yards, or keeping an eye on the Lantern door. Send word if the city needs me.',
+  full: 'You\'ve a full company already. Send someone home and I\'ll come.',
+  family: 'You\'ve a full company already. Send someone home and I\'ll come.',
+  rejoin: 'Still here. Lead on.',
+  joinSay: ['With you.', 'Let them come.', 'The scythe is ready.'],
+  partSay: ['Keep the city safe.', 'Watch yourself out there.'],
+  fallen: ['Not the first time I\'ve died...', 'Back to the plaza. Again...'],
+  back: ['On my feet. Coming to you.', 'Death and I are old acquaintances. On my way back.'],
 };
