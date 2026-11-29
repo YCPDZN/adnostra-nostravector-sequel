@@ -5,6 +5,7 @@
 //   2069  Orion Mascar born
 //   2080–2095  The Third World War (Siege of Harbin; Thomas Hawthorne is Orion's apprentice)
 //   2094  Croxian Mascar born in the winter of Kaliningrad, to Orion and Talina Mascar (née Alvarez)
+//   2109  Tama Hawthorne born, daughter of Thomas Hawthorne
 //   2123  Nico wakes. Afterwards she meets Croxian Mascar, long before he meets Malia de Toro (now Malia Mascar):
 //         one night together, and she conceives his son. She marries Daniel Brown
 //   2125  Orion Brown is born. Orion Mascar and the Wanderer kill a lion while Nico is in labour, and she names the
@@ -68,8 +69,8 @@ export const CODEX = [
     'In 2127 Josiah fought alongside the Wanderer\'s crew against Lord Zark\'s Catharsis.',
     'Lately he dreams of a figure who calls itself the Prime Secretary, and who tells him, again and again, to gather allies for the next war. He does not yet know what it means. He walks Ad-Nostra with his rifle, hunts the Remnants, and will fight beside any Ascendant who asks. Perhaps that is a start.'
   ]},
-  { title: 'Tama Hawthorne', tag: 'DAUGHTER OF THOMAS HAWTHORNE', body: [
-    'Tama Hawthorne is the daughter of Thomas Hawthorne: Orion Mascar\'s apprentice, the master of Terra Imperia, and at the end a servant of the Catharsis.',
+  { title: 'Tama Hawthorne', tag: 'BORN 2109 · DAUGHTER OF THOMAS HAWTHORNE', body: [
+    'Tama Hawthorne was born in 2109, the daughter of Thomas Hawthorne: Orion Mascar\'s apprentice, the master of Terra Imperia, and at the end a servant of the Catharsis.',
     'She was estranged from her father long before he fell at Carax. She does not talk about him if she can help it.',
     'She has come to Ad-Nostra to make a name that is her own. She is only beginning, as you are: she grows stronger with every Remnant she cuts down, and takes better armour as she earns it. She carries a greatsword like Orion Mascar\'s, its blade burning yellow, and she will fight beside any Ascendant who asks.'
   ]},
@@ -584,6 +585,7 @@ export const JOSIAH_LINES = {
 export const TAMA_LINES = {
   greet: [
     'Tama. Tama Hawthorne.\n\nYes, that Hawthorne. No, I\'m not him. Can we get past that?',
+    'Twenty-eight years old and starting over from scratch. Not how I pictured it. Still, here we are.',
     'New here too? Good. I\'m tired of being the only one who doesn\'t know where anything is.',
     'I\'m not much yet. But I will be.',
   ],
