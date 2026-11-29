@@ -4,6 +4,7 @@
 // =====================================================================
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { loadGLB } from './glb.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { StableBloomPass } from './bloom.js';   // UnrealBloomPass with a bright-pass that doesn't flicker
@@ -208,18 +209,8 @@ function makeScythe(T) {
 // ---------------------------------------------------------------- Mascar model
 let mascarProto = null;
 async function loadMascar(progress) {
-  await new Promise((res, rej) => {
-    const s = document.createElement('script'); s.src = 'assets/model.js';
-    s.onload = res; s.onerror = () => rej(new Error('Could not load assets/model.js'));
-    document.head.appendChild(s);
-  });
-  progress(0.7);
-  const b64 = window.MASCAR_GLB_B64; window.MASCAR_GLB_B64 = null;
-  let buf;
-  try { buf = await (await fetch('data:application/octet-stream;base64,' + b64)).arrayBuffer(); }
-  catch (e) { const bin = atob(b64); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); buf = u.buffer; }
+  const gltf = await loadGLB({ glb: 'assets/croxian_mascar.glb', script: 'assets/model.js', global: 'MASCAR_GLB_B64' }, progress);
   progress(0.85);
-  const gltf = await new Promise((res, rej) => new GLTFLoader().parse(buf, '', res, rej));
   const root = gltf.scene;
   const box = new THREE.Box3().setFromObject(root);
   root.userData.height = box.max.y - box.min.y;
@@ -5277,7 +5268,7 @@ function drawWorldMap() {
   g.shadowColor = '#3ee6ff'; g.shadowBlur = 14; g.fillStyle = '#ffffff'; g.fillText('Ad Nostra', 0, -1);
   g.shadowBlur = 0; g.font = `9px ${MAP_SANS}`; g.fillStyle = 'rgba(160,240,255,0.85)'; g.fillText('C O N C O R D   S U R V E Y   ·   2 1 3 7', 0, ph + 10);
   g.restore();
-  mapText(g, zoom ? 'CLICK THE MAP FOR THE WHOLE CITY' : 'CLICK THE MAP FOR THE OLD CITY', S / 2, S - 24, `11px ${MAP_SANS}`, '#9fe9ff');
+  mapText(g, `${TOUCH ? 'TAP' : 'CLICK'} THE MAP FOR THE ${zoom ? 'WHOLE' : 'OLD'} CITY`, S / 2, S - 24, `11px ${MAP_SANS}`, '#9fe9ff');
   // the Mascars, your companions, your objective and you
   const placed = [];
   for (const b of G.bots) if (b.alive && (b.legend || b.party || b.resident)) {
@@ -5406,7 +5397,8 @@ window.addEventListener('keyup', e => {
   if (G.P && e.code === 'Space') G.P.jumpHeld = false;
   if (G.P && e.code === 'KeyQ') playerCrouch(false);
 });
-window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; mouse.btns = 0; mouse.down = -1; tbBlock.down = false; tbAtk.down = false; if (G.P) { G.P.jumpHeld = false; G.P.qHeld = false; setBlock(false); } });
+function releaseInput() { for (const k in keys) keys[k] = false; mouse.btns = 0; mouse.down = -1; tbBlock.down = false; tbAtk.down = false; if (G.P) { G.P.jumpHeld = false; G.P.qHeld = false; setBlock(false); } resetTouches(); }
+window.addEventListener('blur', releaseInput);
 
 // ---------------------------------------------------------------- touch
 // Left thumb: virtual joystick. Anywhere else on the scene: drag to turn the
@@ -5422,8 +5414,17 @@ function joyMove(t) {
   $('joy-knob').style.transform = `translate(${dx}px, ${dy}px)`;
 }
 function joyEnd() { joy.id = null; joy.x = joy.y = joy.mag = 0; $('joy-knob').style.transform = ''; $('joy').classList.remove('on'); }
+// Phones don't always report the end of a touch (a notification pulled down, the app switcher, a system gesture), and a
+// touch that never ended left the joystick stuck walking and refusing new thumbs, or the camera refusing to turn. Any
+// new touch first forgets the ones the screen no longer has.
+function pruneTouches(e) {
+  const live = new Set([...e.touches].map(t => t.identifier));
+  if (joy.id !== null && !live.has(joy.id)) joyEnd();
+  for (const id of tcam.keys()) if (!live.has(id)) tcam.delete(id);
+}
+function resetTouches() { joyEnd(); tcam.clear(); pinchD = 0; menu.drag = false; }
 $('joy').addEventListener('touchstart', e => {
-  e.preventDefault(); Sound.init();
+  e.preventDefault(); Sound.init(); pruneTouches(e);
   if (joy.id !== null || G.ui) return;
   const t = e.changedTouches[0], r = $('joy').getBoundingClientRect();
   joy.id = t.identifier; joy.cx = r.left + r.width / 2; joy.cy = r.top + r.height / 2; joy.r = r.width * 0.4;
@@ -5446,7 +5447,7 @@ window.addEventListener('touchmove', e => {
   }
 }, { passive: true });
 canvas.addEventListener('touchstart', e => {
-  e.preventDefault(); Sound.init();
+  e.preventDefault(); Sound.init(); pruneTouches(e);
   if (document.activeElement === $('chat-input')) $('chat-input').blur();
   for (const t of e.changedTouches) tcam.set(t.identifier, { x: t.clientX, y: t.clientY, sx: t.clientX, sy: t.clientY, t: performance.now(), moved: false });
   if (G.mode === 'menu') menu.drag = true;
@@ -5650,6 +5651,14 @@ function saveGame() {
   saveRoster(); store.set(ACTIVE_KEY, G.D.id);
 }
 window.addEventListener('beforeunload', () => { if (G.mode === 'world') saveGame(); });
+// Phones rarely fire beforeunload (iOS Safari never does): a game sent to the background can be closed by the system
+// without warning. So save, let go of every held button and quiet the sound whenever the page is hidden.
+document.addEventListener('visibilitychange', () => {
+  const hidden = document.visibilityState === 'hidden';
+  if (hidden) { if (G.mode === 'world') saveGame(); releaseInput(); }
+  Sound.setHidden(hidden);
+});
+window.addEventListener('pagehide', () => { if (G.mode === 'world') saveGame(); });
 
 $('respawn').onclick = respawn;
 $('vendor-x').onclick = closeAllUI; $('wm-x').onclick = closeAllUI; $('wm-canvas').onclick = () => { G.mapZoom = !G.mapZoom; drawWorldMap(); }; $('sheet-x').onclick = closeAllUI;

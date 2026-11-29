@@ -24,7 +24,7 @@ Double-click **`index.html`**. It runs in Chrome, Edge or Firefox with no instal
 
 You can keep as many Ascendants as you like. **NEW ASCENDANT** adds one to the registry instead of replacing the last, **CONTINUE** picks up the one you played last, and **ASCENDANTS** lists them all: play any of them, make one a Resident, recall a Resident, or delete one. A save from an earlier version moves into the registry the first time you open the menu.
 
-It also plays on phones and tablets: host the folder anywhere static (or open it from a local server) and visit it in the mobile browser. Landscape is best; portrait works too. On touch devices the game switches to on-screen controls and a lighter render load.
+It also plays on phones and tablets: host the folder anywhere static (or open it from a local server) and visit it in the mobile browser. Served that way, the game fetches the character models as `.glb` files directly; opened by double-click, it uses the `.js` copies of the same models. Keep both in `assets/`. Landscape is best; portrait works too. On touch devices the game switches to on-screen controls and a lighter render load.
 
 ## Controls
 | Key | Action |

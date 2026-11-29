@@ -488,6 +488,17 @@ canvas#scene{touch-action:none}
   .touch.building #tbtns{bottom:calc(122px + var(--sb))}
 
 }
+/* the narrowest phones (320-360px wide, e.g. the first iPhone SE): the menu row ran into the minimap, and the joystick
+   into LOCK and ROLL */
+@media (max-width:360px) and (orientation:portrait){
+  #mapwrap{width:112px}
+  #minimap{width:100px;height:100px}
+  .touch #tmenu{gap:4px}
+  .touch #tmenu .tb.sm{width:34px;height:34px;font-size:13px}
+  .touch #joy{left:calc(8px + var(--sl));width:104px;height:104px}
+  .touch #joy-knob{width:50px;height:50px;margin:-25px 0 0 -25px}
+  .touch #tbtns{gap:6px}
+}
 </style>
 </head>
 <body>
@@ -729,6 +740,6 @@ canvas#scene{touch-action:none}
 <div id="err" class="panel hidden"></div>
 <div id="fps" class="hidden"></div>
 
-<script src="game.js?v=0.4.3"></script>
+<script src="game.js?v=0.4.4"></script>
 </body>
 </html>

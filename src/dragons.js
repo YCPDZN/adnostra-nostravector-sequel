@@ -11,7 +11,9 @@
 // rotation's x, y and z mean pitch, turn and roll in the dragon's own frame (+x its left, +y up, +z forward). They
 // breathe, watch you, swing their tails, and every attack has its own move; see pose() below.
 //
-// This file has no imports: main.js hands it what it needs once, through initDragons(), so it is all in one place.
+// Apart from the model loader (glb.js), this file has no imports: main.js hands it what it needs once, through initDragons(), so it is all in one place.
+
+import { loadGLB } from './glb.js';
 
 export const LAIR_R = 110;
 export const LAIRS = [
@@ -67,16 +69,7 @@ export function initDragons(ctx) { C = ctx; }
 // ---------------------------------------------------------------- models
 const protos = {};
 async function loadModel(L) {
-  await new Promise((res, rej) => {
-    const s = document.createElement('script'); s.src = L.script;
-    s.onload = res; s.onerror = () => rej(new Error('Could not load ' + L.script));
-    document.head.appendChild(s);
-  });
-  const b64 = window[L.global]; window[L.global] = null;
-  let buf;
-  try { buf = await (await fetch('data:application/octet-stream;base64,' + b64)).arrayBuffer(); }
-  catch (e) { const bin = atob(b64); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); buf = u.buffer; }
-  const gltf = await new Promise((res, rej) => new C.GLTFLoader().parse(buf, '', res, rej));
+  const gltf = await loadGLB({ glb: L.script.replace(/\.js$/, '.glb'), script: L.script, global: L.global });
   const root = gltf.scene;
   root.traverse(o => {
     if (!o.isMesh) return;
