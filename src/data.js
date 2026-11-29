@@ -68,6 +68,11 @@ export const CODEX = [
     'In 2127 Josiah fought alongside the Wanderer\'s crew against Lord Zark\'s Catharsis.',
     'Lately he dreams of a figure who calls itself the Prime Secretary, and who tells him, again and again, to gather allies for the next war. He does not yet know what it means. He walks Ad-Nostra with his rifle, hunts the Remnants, and will fight beside any Ascendant who asks. Perhaps that is a start.'
   ]},
+  { title: 'Tama Hawthorne', tag: 'DAUGHTER OF THOMAS HAWTHORNE', body: [
+    'Tama Hawthorne is the daughter of Thomas Hawthorne: Orion Mascar\'s apprentice, the master of Terra Imperia, and at the end a servant of the Catharsis.',
+    'She was estranged from her father long before he fell at Carax. She does not talk about him if she can help it.',
+    'She has come to Ad-Nostra to make a name that is her own. She is only beginning, as you are: she grows stronger with every Remnant she cuts down, and takes better armour as she earns it. She carries a greatsword like Orion Mascar\'s, its blade burning yellow, and she will fight beside any Ascendant who asks.'
+  ]},
   { title: 'The Outer Wards', tag: 'THE CITY', body: [
     'Ad-Nostra did not stop at the old rampart. The city grew outward in every direction until a new wall had to be raised nearly twice as far out, and the districts in between were never properly reclaimed.',
     'East, past the Scorched Veld, the Sunken Rail Yards rust in the grass. West, past the Echo Plains, the Ashfall Tenements still smoulder. South of the Salt Lantern lies the Dry Reservoir, drained in the war, where the Catharsis has taken root in the silt.',
@@ -346,6 +351,8 @@ export const WORLD_CHAT = [
   'darius ancin just helped me carry crates at the harbour. the former PRESIDENT. on patrol',
   'patroller ancin cleared the echo plains road before i even got there',
   'that hooded williams guy keeps asking people if they\'ve heard of a prime secretary. anyone?',
+  'is that hawthorne\'s DAUGHTER walking around with a yellow greatsword??',
+  'leave tama alone about her dad. she\'s not him',
   'LFG crater remnant, need 2 more',
   'anyone know where the beacon shards spawn? crater right?',
   'first round at the Salt Lantern is on me tonight',
@@ -570,4 +577,26 @@ export const JOSIAH_LINES = {
   partSay: ['Good hunting.', 'Watch yourself.'],
   fallen: ['Not like this...', 'Prime Secretary won\'t be pleased...'],
   back: ['Back up. On my way.', 'On my feet. Coming to you.'],
+};
+
+// Tama Hawthorne: daughter of Thomas Hawthorne, from whom she was estranged. Starts at level 1 and power level 1, like the
+// player, and grows as she fights. Carries a yellow energy greatsword like Orion's.
+export const TAMA_LINES = {
+  greet: [
+    'Tama. Tama Hawthorne.\n\nYes, that Hawthorne. No, I\'m not him. Can we get past that?',
+    'New here too? Good. I\'m tired of being the only one who doesn\'t know where anything is.',
+    'I\'m not much yet. But I will be.',
+  ],
+  father: 'Thomas Hawthorne was my father. Orion Mascar\'s apprentice, then the man at the head of Terra Imperia, and at the end... whatever the Catharsis made of him.\n\nWe hadn\'t spoken in years when he died at Carax. I\'d walked away from him, and I never went back.\n\nI don\'t mourn him. I don\'t think. Ask me again some other year.',
+  name: 'Everywhere I go, people hear "Hawthorne" and take a step back.\n\nSo I came to Ad-Nostra. The one place where they beat him. If I can make that name mean something here, something good, I can make it mean something anywhere.',
+  sword: 'It\'s built like Orion Mascar\'s. I had it made that way on purpose.\n\nHe trained my father, and my father turned on everything he was taught. I thought the blade ought to go back to the side it came from.\n\nI made it yellow, though. The blue is his.',
+  start: 'I\'m starting from nothing. No rank, no armour worth the name, no one owing me a favour.\n\nEvery Remnant I put down, I get a bit better. Fight with me and we\'ll both get there faster.',
+  join: 'Really? All right. Yes.\n\nLet\'s go. If I go down, I\'ll get up in Concordia Plaza and catch you up.',
+  part: 'Fair enough. I\'ll keep training.\n\nCome and find me when you want company. I\'ll be stronger by then.',
+  full: 'You\'ve a full company already. Make room and I\'ll come.',
+  rejoin: 'Still here. Lead on.',
+  joinSay: ['With you.', 'Let\'s see what I\'ve got.', 'Right behind you.'],
+  partSay: ['Good hunting.', 'I\'ll be training.'],
+  fallen: ['Not... yet...', 'I\'ll be back. Stronger.'],
+  back: ['Up again. Coming.', 'On my feet. On my way.'],
 };

@@ -10,11 +10,12 @@ import { StableBloomPass } from './bloom.js';   // UnrealBloomPass with a bright
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Sound } from './audio.js';
-import { loadSoldier, loadOrion, loadMalia, loadNico, loadJames, loadDarius, loadJosiah, soldierReady, makeSoldier, animSoldier, MOVE_DUR, setSoldierLook } from './soldier.js';
+import { loadSoldier, loadOrion, loadMalia, loadNico, loadJames, loadDarius, loadJosiah, loadTama, soldierReady, makeSoldier, animSoldier, MOVE_DUR, setSoldierLook } from './soldier.js';
 import { initNico, spawnNico, talkNico } from './nico.js';
 import { initJames, spawnJames, talkJames } from './james.js';
 import { initDarius, spawnDarius, talkDarius } from './darius.js';
 import { initJosiah, spawnJosiah, talkJosiah } from './josiah.js';
+import { initTama, spawnTama, talkTama } from './tama.js';
 import { LAIR_R, LAIRS, DRAGON_PL, DRAGON_VARIANTS, lairAt, initDragons, loadDragons, buildLairs, spawnDragons, updateDragon, dragonSlain } from './dragons.js';
 import {
   CODEX, ALIGNMENTS, TIPS, CLASSES, VISORS, QUESTS, MASCAR_IDLE, BOT_NAMES, GUILDS,
@@ -1078,7 +1079,7 @@ function buildWorld() {
   W.batch.list.push(...W.city);   // the street grid was batched as it was built
   initFarChars(S);
   buildColliderGrid(); buildDistrictPoints();
-  spawnNPCs(); spawnZuri(); spawnEnemies(); spawnShards(); spawnBots(); spawnOrion(); spawnMalia(); spawnNico(); spawnJames(); spawnDarius(); spawnJosiah(); spawnAnimals(); spawnNodes(); buildBeacons();
+  spawnNPCs(); spawnZuri(); spawnEnemies(); spawnShards(); spawnBots(); spawnOrion(); spawnMalia(); spawnNico(); spawnJames(); spawnDarius(); spawnJosiah(); spawnTama(); spawnAnimals(); spawnNodes(); buildBeacons();
   buildColliderGrid();   // again, with the NPCs' counters
   G.world = true;
 }
@@ -3262,17 +3263,24 @@ function allyPlate(b, cls) {
 // for the whole realm, not per Ascendant.
 const MASCAR_KEY = 'adnostra_mascars';
 // Balance: they are strong friends, not a substitute for your own blade. See the BALANCE notes in the README.
-const MASCAR_BASE = { orion: { pl: 4, hp: 820, dmg: 28 }, malia: { pl: 3, hp: 640, dmg: 20 }, nico: { pl: 3, hp: 600, dmg: 19 }, james: { pl: 3, hp: 620, dmg: 20 }, darius: { pl: 6, hp: 1250, dmg: 42 }, josiah: { pl: 3, hp: 600, dmg: 19 } };   // Nico Brown, James Brown, Darius Ancin and Josiah Williams II (src/nico.js, james.js, darius.js, josiah.js) live like the Mascars
+const MASCAR_BASE = { orion: { pl: 4, hp: 820, dmg: 28 }, malia: { pl: 3, hp: 640, dmg: 20 }, nico: { pl: 3, hp: 600, dmg: 19 }, james: { pl: 3, hp: 620, dmg: 20 }, darius: { pl: 6, hp: 1250, dmg: 42 }, josiah: { pl: 3, hp: 600, dmg: 19 }, tama: { grows: true } };   // Tama Hawthorne (src/tama.js) starts at level 1, like you   // Nico Brown, James Brown, Darius Ancin and Josiah Williams II (src/nico.js, james.js, darius.js, josiah.js) live like the Mascars
 const legendPL = b => clamp(MASCAR_BASE[b.id].pl + Math.floor((b.level - 15) / 5), 0, 9);
 const plZones = pl => { const l = HUNT_ZONES.filter(z => ZONES[z].pl <= pl); return l.length ? l : ['ashen']; };
+// Tama Hawthorne grows the way you do: from level 1 and power level 1, taking each new armour as soon as her level allows
+const growPL = lvl => { let pl = 1; for (let i = 1; i < ARMOUR.length; i++) if (ARMOUR[i].lvl <= lvl) pl = i; return pl; };
 function applyLegendLevel(b) {
-  const B = MASCAR_BASE[b.id], k = 1 + 0.04 * (b.level - 15);
+  const B = MASCAR_BASE[b.id];
+  if (B.grows) {
+    b.pl = growPL(b.level); b.maxHp = Math.round(170 * (1 + 0.1 * (b.level - 1)) + 20 * b.pl); b.dmg = 7 * (1 + 0.12 * (b.level - 1)); b.hp = Math.min(b.hp || b.maxHp, b.maxHp);
+    b.zones = plZones(b.pl); return;
+  }
+  const k = 1 + 0.04 * (b.level - 15);
   b.pl = legendPL(b); b.maxHp = Math.round(B.hp * k); b.dmg = B.dmg * k; b.hp = Math.min(b.hp || b.maxHp, b.maxHp);
   b.zones = plZones(b.pl); if (b.id === 'orion') b.zones.push('crater');   // he never tires of the Crater
 }
 function loadLegend(b) {
   const sv = (store.get(MASCAR_KEY, {}) || {})[b.id];
-  if (sv && sv.level > 15) { b.level = Math.min(30, sv.level | 0); b.xp = sv.xp | 0; } else b.xp = 0;
+  if (sv && sv.level > b.level) { b.level = Math.min(30, sv.level | 0); b.xp = sv.xp | 0; } else b.xp = sv && sv.level === b.level ? sv.xp | 0 : 0;
   applyLegendLevel(b); b.hp = b.maxHp;
 }
 const saveLegends = () => { const o = {}; for (const b of G.bots) if (b.legend) o[b.id] = { level: b.level, xp: b.xp | 0 }; if (Object.keys(o).length) store.set(MASCAR_KEY, o); };
@@ -3412,7 +3420,7 @@ function restoreParty() {
   G.D.party = partyList().map(x => x.id);
   renderParty();
 }
-const isMascar = b => b.id === 'orion' || b.id === 'malia';   // one Mascar at a time; Nico, James, Darius and Josiah are not Mascars
+const isMascar = b => b.id === 'orion' || b.id === 'malia';   // one Mascar at a time; Nico, James, Darius, Josiah and Tama are not Mascars
 function partyOpt(b, talk) {
   return b.party ? { label: 'PART WAYS', fn: () => { leaveParty(b); talk(b, fmtQ(b.lines.part)); } }
     : { label: 'FIGHT AT MY SIDE', gold: true, fn: () => {
@@ -4783,6 +4791,7 @@ function interact(ent = nearestInteract()) {
   else if (ent.id === 'james') talkJames(ent);
   else if (ent.id === 'darius') talkDarius(ent);
   else if (ent.id === 'josiah') talkJosiah(ent);
+  else if (ent.id === 'tama') talkTama(ent);
   else if (ent.resident) talkResident(ent);
   else if (ent.kind === 'beacon') restAtBeacon(ent);
   else if (ent.kind === 'tram') openTram(ent.tram);
@@ -4798,7 +4807,7 @@ function interact(ent = nearestInteract()) {
 function updateInteract() {
   const n = nearestInteract(), pr = $('prompt');
   if (n && !G.ui && !G.P.dead) {
-    const label = n.kind === 'beacon' ? 'Rest at the Concord Beacon' : n.kind === 'shard' ? 'Recover Beacon Shard' : n.id === 'mascar' ? 'Speak with Governor Mascar' : n.id === 'zuri' ? 'Talk to Zuri Adeyemi' : n.id === 'plaque' ? 'Read the memorial plaque' : n.id === 'orion' ? 'Speak with Orion Mascar' : n.id === 'malia' ? 'Speak with Malia Mascar' : n.id === 'nico' ? 'Speak with Nico Brown' : n.id === 'james' ? 'Speak with James Brown' : n.id === 'darius' ? 'Speak with Darius Ancin' : n.id === 'josiah' ? 'Speak with Josiah Williams II' : n.resident ? `Speak with ${n.name}` : n.kind === 'tram' ? 'Ride the Concord tram' : n.kind === 'ferry' ? 'Read the ferry timetable' : n.kind === 'node' ? `${n.N.verb} ${n.name}${n.down > 0 ? ' (depleted)' : skillLv(n.N.skill) < n.N.level ? ` · needs ${SKILLS[n.N.skill].name} ${n.N.level}` : ''}` : 'Trade with Ilse Varn';
+    const label = n.kind === 'beacon' ? 'Rest at the Concord Beacon' : n.kind === 'shard' ? 'Recover Beacon Shard' : n.id === 'mascar' ? 'Speak with Governor Mascar' : n.id === 'zuri' ? 'Talk to Zuri Adeyemi' : n.id === 'plaque' ? 'Read the memorial plaque' : n.id === 'orion' ? 'Speak with Orion Mascar' : n.id === 'malia' ? 'Speak with Malia Mascar' : n.id === 'nico' ? 'Speak with Nico Brown' : n.id === 'james' ? 'Speak with James Brown' : n.id === 'darius' ? 'Speak with Darius Ancin' : n.id === 'josiah' ? 'Speak with Josiah Williams II' : n.id === 'tama' ? 'Speak with Tama Hawthorne' : n.resident ? `Speak with ${n.name}` : n.kind === 'tram' ? 'Ride the Concord tram' : n.kind === 'ferry' ? 'Read the ferry timetable' : n.kind === 'node' ? `${n.N.verb} ${n.name}${n.down > 0 ? ' (depleted)' : skillLv(n.N.skill) < n.N.level ? ` · needs ${SKILLS[n.N.skill].name} ${n.N.level}` : ''}` : 'Trade with Ilse Varn';
     pr.innerHTML = `<b>${TOUCH ? '▶' : '[E]'}</b> ${label}`; pr.classList.remove('hidden');
   } else pr.classList.add('hidden');
 }
@@ -5714,6 +5723,9 @@ function loop(now) {
   try { await loadJosiah(); }
   catch (err) { console.error(err); }   // and Josiah Williams II
   initJosiah({ V3, G, W, CONC, makeSoldier, soldierReady, SOLDIER_MATS, allyBase, loadLegend, allyPlate, allyDialog, addHitbox, rand, pick });
+  try { await loadTama(); }
+  catch (err) { console.error(err); }   // and Tama Hawthorne
+  initTama({ V3, G, W, CONC, makeSoldier, soldierReady, SOLDIER_MATS, allyBase, loadLegend, allyPlate, allyDialog, addHitbox, rand, pick });
   initDragons({
     THREE: { Group: THREE.Group, Mesh: THREE.Mesh, MeshStandardMaterial: THREE.MeshStandardMaterial, CircleGeometry: THREE.CircleGeometry, TorusGeometry: THREE.TorusGeometry, PlaneGeometry: THREE.PlaneGeometry, Vector3: THREE.Vector3, Color: THREE.Color, Box3: THREE.Box3, DoubleSide: THREE.DoubleSide, Object3D: THREE.Object3D },
     GLTFLoader, G, W, GEO, Sound, glowMat, canvasTex, addCollider, pointBlocked, makeEnemy, makePlate, addHitbox, damage, telegraph, projectile, burst, ringFx, addChat, botSay, chatBots, rand, randi, pick, d2, esc,
