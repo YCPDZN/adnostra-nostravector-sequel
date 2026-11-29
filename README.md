@@ -17,9 +17,6 @@ An MMO RPG set in 2137, ten years after the Catharsis was defeated at Carax. You
 | 2127 | The Catharsis under Lord Zark invades the Milky Way. On the planet Carax, in Sagittarius A*, Croxian and the Wanderer defeat Lord Zark and the Catharsis-turned Thomas Hawthorne |
 | 2137 | The game. Croxian Mascar is Governor of Ad-Nostra |
 
-## Unity edition
-A Unity 6 version of the game lives in [`unity/`](unity/). Open that folder in Unity Hub (**Add → Add project from disk**) with Unity 6000.6.x and press Play. See [`unity/README.md`](unity/README.md) for what's in it and the controls.
-
 The Salt Lantern is the cantina in Ad-Nostra where Orion Mascar fought Daniel Brown. Daniel's wife, Nico Brown, still comes to stand by the plaque.
 
 ## Play
