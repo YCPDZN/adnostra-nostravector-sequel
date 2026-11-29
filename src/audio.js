@@ -26,11 +26,14 @@ export const Sound = {
   setMusic(on) { this.musicOn = on; if (this.music) this.music.gain.setTargetAtTime(on ? 0.32 : 0, this.ctx.currentTime, 0.3); this._syncTheme(); },
 
   // Main menu theme: a recorded track played through an <audio> element, which also works when the game is opened by double-click.
-  theme: null, themeFade: null, THEME_LEVEL: 0.8,
+  // On iPhones and iPads an <audio> element's volume can't be set from a page (it always plays at full volume), so
+  // there the theme can only be on or muted: the volume slider and MUSIC OFF mute it rather than fade it.
+  theme: null, themeFade: null, THEME_LEVEL: 0.8, fixedVol: false, hidden: false,
   _themeVol() { return this.musicOn ? Math.min(1, this.volume * this.THEME_LEVEL) : 0; },
   _fadeTheme(to, sec, then) {
     const a = this.theme; if (!a) return;
     clearInterval(this.themeFade);
+    if (this.fixedVol) { this.themeFade = null; a.muted = to <= 0.001; if (then) then(); return; }
     const from = a.volume, steps = Math.max(1, Math.round(sec * 30)); let i = 0;
     this.themeFade = setInterval(() => {
       i++; a.volume = Math.min(1, Math.max(0, from + (to - from) * i / steps));
@@ -38,7 +41,11 @@ export const Sound = {
     }, 1000 / 30);
   },
   _startTheme() {
-    if (!this.theme) { this.theme = new Audio('assets/main_menu_theme.mp3'); this.theme.loop = true; this.theme.preload = 'auto'; this.theme.volume = 0; }
+    if (!this.theme) {
+      const a = this.theme = new Audio('assets/main_menu_theme.mp3'); a.loop = true; a.preload = 'auto';
+      a.volume = 0.5; this.fixedVol = Math.abs(a.volume - 0.5) > 0.01; a.volume = 0;
+    }
+    if (this.hidden) return;
     const p = this.theme.play(); if (p && p.catch) p.catch(() => {});
     this._fadeTheme(this._themeVol(), 1.5);
   },
@@ -46,7 +53,23 @@ export const Sound = {
     const a = this.theme; if (!a || a.paused) return;
     this._fadeTheme(0, 1.2, () => { a.pause(); a.currentTime = 0; });
   },
-  _syncTheme() { if (this.theme && this.mode === 'menu') { clearInterval(this.themeFade); this.themeFade = null; this.theme.volume = this._themeVol(); } },
+  _syncTheme() {
+    if (!this.theme || this.mode !== 'menu') return;
+    clearInterval(this.themeFade); this.themeFade = null;
+    const v = this._themeVol(); if (this.fixedVol) this.theme.muted = v <= 0.001; else this.theme.volume = v;
+  },
+  // the page went to the background (or came back): phones keep playing <audio> in a background tab, so pause it
+  setHidden(h) {
+    if (this.hidden === h) return;
+    this.hidden = h;
+    if (h) {
+      if (this.theme && !this.theme.paused) { clearInterval(this.themeFade); this.themeFade = null; this.theme.pause(); }
+      if (this.ctx && this.ctx.state === 'running') this.ctx.suspend().catch(() => {});
+    } else {
+      if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+      if (this.theme && this.mode === 'menu') { this._syncTheme(); const p = this.theme.play(); if (p && p.catch) p.catch(() => {}); }
+    }
+  },
 
   playMusic(mode) {
     if (!this.ctx || this.mode === mode) return;

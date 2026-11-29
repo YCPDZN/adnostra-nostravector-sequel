@@ -5,7 +5,7 @@
 //  hero landings, weapon combos, casts and emotes.
 // =====================================================================
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { loadGLB } from './glb.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 
 // how long each move lasts (seconds); main.js advances the timers, this file draws them
@@ -22,14 +22,14 @@ export const MOVE_DUR = { flip: 0.5, bj: 0.62, roll: 0.5, landHard: 0.55, landSo
 // james:   James Brown, Pontifex Maximus (see james.js). His scythe is part of his mesh, rigid in his right fist; his left
 //          fist is kept on the shaft by a small two-bone IK (grip: where it holds the shaft, in the right hand's frame).
 const MODELS = {
-  soldier: { script: 'assets/soldier.js', global: 'SOLDIER_GLB_B64', mesh: 'soldier', lod: 'soldier_lod', energyGlow: true, proto: null, lodGeo: null },
-  orion: { script: 'assets/orion.js', global: 'ORION_GLB_B64', mesh: 'orion', lod: 'orion_lod', energyGlow: false, proto: null, lodGeo: null },
-  malia: { script: 'assets/malia.js', global: 'MALIA_GLB_B64', mesh: 'malia', lod: 'malia_lod', energyGlow: false, proto: null, lodGeo: null },
-  nico: { script: 'assets/nico.js', global: 'NICO_GLB_B64', mesh: 'nico', lod: 'nico_lod', energyGlow: false, proto: null, lodGeo: null },
-  james: { script: 'assets/james.js', global: 'JAMES_GLB_B64', mesh: 'james', lod: 'james_lod', energyGlow: false, proto: null, lodGeo: null, grip: true },
-  darius: { script: 'assets/darius.js', global: 'DARIUS_GLB_B64', mesh: 'darius', lod: 'darius_lod', energyGlow: false, proto: null, lodGeo: null },
-  tama: { script: 'assets/tama.js', global: 'TAMA_GLB_B64', mesh: 'tama', lod: 'tama_lod', energyGlow: false, proto: null, lodGeo: null },
-  josiah: { script: 'assets/josiah.js', global: 'JOSIAH_GLB_B64', mesh: 'josiah', lod: 'josiah_lod', energyGlow: false, proto: null, lodGeo: null, ownWeapon: true },
+  soldier: { glb: 'assets/ascendant_soldier.glb', script: 'assets/soldier.js', global: 'SOLDIER_GLB_B64', mesh: 'soldier', lod: 'soldier_lod', energyGlow: true, proto: null, lodGeo: null },
+  orion: { glb: 'assets/orion_mascar.glb', script: 'assets/orion.js', global: 'ORION_GLB_B64', mesh: 'orion', lod: 'orion_lod', energyGlow: false, proto: null, lodGeo: null },
+  malia: { glb: 'assets/malia_mascar.glb', script: 'assets/malia.js', global: 'MALIA_GLB_B64', mesh: 'malia', lod: 'malia_lod', energyGlow: false, proto: null, lodGeo: null },
+  nico: { glb: 'assets/nico.glb', script: 'assets/nico.js', global: 'NICO_GLB_B64', mesh: 'nico', lod: 'nico_lod', energyGlow: false, proto: null, lodGeo: null },
+  james: { glb: 'assets/james.glb', script: 'assets/james.js', global: 'JAMES_GLB_B64', mesh: 'james', lod: 'james_lod', energyGlow: false, proto: null, lodGeo: null, grip: true },
+  darius: { glb: 'assets/darius.glb', script: 'assets/darius.js', global: 'DARIUS_GLB_B64', mesh: 'darius', lod: 'darius_lod', energyGlow: false, proto: null, lodGeo: null },
+  tama: { glb: 'assets/tama.glb', script: 'assets/tama.js', global: 'TAMA_GLB_B64', mesh: 'tama', lod: 'tama_lod', energyGlow: false, proto: null, lodGeo: null },
+  josiah: { glb: 'assets/josiah.glb', script: 'assets/josiah.js', global: 'JOSIAH_GLB_B64', mesh: 'josiah', lod: 'josiah_lod', energyGlow: false, proto: null, lodGeo: null, ownWeapon: true },
 };
 export const soldierReady = (model = 'soldier') => !!MODELS[model].proto;
 
@@ -64,16 +64,7 @@ function fixNormals(geo) {
 
 async function loadRigged(model) {
   const M = MODELS[model];
-  await new Promise((res, rej) => {
-    const s = document.createElement('script'); s.src = M.script;
-    s.onload = res; s.onerror = () => rej(new Error('Could not load ' + M.script));
-    document.head.appendChild(s);
-  });
-  const b64 = window[M.global]; window[M.global] = null;
-  let buf;
-  try { buf = await (await fetch('data:application/octet-stream;base64,' + b64)).arrayBuffer(); }
-  catch (e) { const bin = atob(b64); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); buf = u.buffer; }
-  const gltf = await new Promise((res, rej) => new GLTFLoader().parse(buf, '', res, rej));
+  const gltf = await loadGLB(M);
   const root = gltf.scene;
   // the low-poly, vertex-coloured copy is for distant characters (shared BatchedMesh)
   const lod = root.getObjectByName(M.lod);
