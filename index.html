@@ -268,7 +268,7 @@ input[type=checkbox]{accent-color:var(--cyan);width:18px;height:18px}
 .skn{display:flex;justify-content:space-between;font-size:12px;letter-spacing:.2em}.skn span{color:#fff}.skrow.max .skn span{color:#ffd84a}
 .skbar{height:6px;background:rgba(255,255,255,.08);margin:6px 0 4px}.skbar i{display:block;height:100%}.skx{font-size:11px;color:var(--dim)}
 .cr-h{margin:14px 0 6px;font-size:12px;letter-spacing:.25em;color:var(--gold)}.cr-h span{float:right;color:var(--dim)}
-.crow{display:grid;grid-template-columns:28px 1fr auto auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06)}.crow b{font-size:13px;letter-spacing:.06em}.crow p{font-size:11px;color:var(--dim);margin-top:3px}.crow .bad{color:#ff7a8a}.crow.no b{opacity:.6}.crow .btn{padding:6px 10px;font-size:11px}
+#satchel .crow{display:grid;grid-template-columns:28px 1fr auto auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06);margin-top:0;flex-wrap:nowrap}#satchel .crow b{font-size:13px;letter-spacing:.06em}#satchel .crow p{font-size:11px;color:var(--dim);margin-top:3px}#satchel .crow .bad{color:#ff7a8a}#satchel .crow.no b{opacity:.6}#satchel .crow .btn{padding:6px 10px;font-size:11px}
 #castbar{position:absolute;left:50%;bottom:150px;transform:translateX(-50%);width:240px;text-align:center}#castbar span{display:block;font-size:11px;letter-spacing:.2em;color:#fff;text-shadow:0 1px 2px #000;margin-bottom:4px}
 #castbar div{height:8px;border:1px solid rgba(255,255,255,.3);background:rgba(5,9,14,.7)}#castbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#e8c46a,#ffd84a)}
 #buildbar{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);display:flex;gap:6px;align-items:center;padding:8px 10px}
@@ -365,6 +365,8 @@ canvas#scene{touch-action:none}
   .ccard ul{display:none}
   .crow{gap:16px;margin-top:2vh}
   .field input{width:240px;font-size:16px}
+  .crow{align-items:flex-end}
+  .field{flex:none}
   /* loading */
   #loading .title{font-size:32px}
   #loading .bar{width:70vw}
@@ -404,7 +406,7 @@ canvas#scene{touch-action:none}
   #satchel{padding:16px 16px 14px;max-height:92vh}
   #sat-tabs{position:sticky;top:-16px;z-index:2;margin:10px 0 12px;padding:6px 0;background:#0a0f16}
   #sat-tabs button{padding:10px 0;letter-spacing:.15em}
-  .crow .btn{padding:9px 12px}
+  #satchel .crow .btn{padding:9px 12px}
   #wm-canvas{width:min(calc(100vh - 150px - var(--st) - var(--sb)),92vw);height:min(calc(100vh - 150px - var(--st) - var(--sb)),92vw)}
   .wm-box{padding:14px 16px 12px;max-width:96vw}
   #pause{width:min(360px,90vw);padding:18px;max-height:92vh;overflow:auto}
@@ -414,6 +416,11 @@ canvas#scene{touch-action:none}
 }
 /* very short landscape phones */
 @media (max-height:440px){
+  .touch #tbtns{grid-template-columns:54px 54px 74px;grid-template-rows:54px 54px;gap:8px 10px;bottom:calc(92px + var(--sb))}
+  .touch #tbtns .tb{width:54px;height:54px;font-size:19px}
+  .touch #tb-attack{width:74px!important;height:74px!important;font-size:26px!important}
+  .touch #joy{width:120px;height:120px}
+  .touch #prompt{top:calc(64px + var(--st));left:56%;max-width:42vw;text-align:center}
   .mbtn small,.server{display:none}
   .ccard p{display:none}
   .touch #chat-log{height:62px}
@@ -452,6 +459,7 @@ canvas#scene{touch-action:none}
   .codex li{white-space:nowrap}
   .setgrid{grid-template-columns:1fr}
   #create .head{flex-wrap:wrap;gap:12px}
+  #create .crow{flex-direction:column;align-items:stretch}
   .classes{grid-template-columns:1fr}
   .field,.field input{width:100%}
   .oath{margin-left:0;text-align:left;width:100%}
@@ -459,20 +467,26 @@ canvas#scene{touch-action:none}
   .frame{width:180px}
   #tframe{top:calc(96px + var(--st));width:180px}
   #party{left:auto;right:calc(10px + var(--sr));top:calc(160px + var(--st));width:128px}
-  #tracker{width:170px}
-  .touch #chat{width:44vw;top:calc(196px + var(--st))}
+  #tracker{width:150px}
+  .touch #party{left:calc(10px + var(--sl));right:auto;top:calc(170px + var(--st));width:150px}
+  .touch #chat{width:52vw;top:calc(170px + var(--st))}
   .touch #hotbar{left:50%;right:auto;transform:translateX(-50%)}
-  .touch #joy{bottom:calc(100px + var(--sb));width:124px;height:124px}
-  .touch #tbtns{bottom:calc(106px + var(--sb))}
-  .touch #wallet{right:auto;left:50%;transform:translateX(-50%);bottom:calc(96px + var(--sb))}
-  .touch #tmenu{top:auto;right:calc(12px + var(--sr));bottom:calc(186px + var(--sb))}
+  .touch #joy{bottom:calc(100px + var(--sb));left:calc(16px + var(--sl));width:120px;height:120px}
+  .touch #tbtns{bottom:calc(104px + var(--sb));right:calc(10px + var(--sr));grid-template-columns:52px 52px 72px;grid-template-rows:52px 52px;gap:8px}
+  .touch #tbtns .tb{width:52px;height:52px;font-size:18px}
+  .touch #tbtns .tb small{font-size:7px;letter-spacing:.12em;margin-top:2px}
+  .touch #tb-attack{width:72px!important;height:72px!important;font-size:26px!important}
+  .touch #wallet{right:auto;left:calc(20px + var(--sl));transform:none;bottom:calc(228px + var(--sb))}
+  .touch #pframe .ft{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .touch #tmenu{top:calc(124px + var(--st));right:auto;left:calc(10px + var(--sl));bottom:auto;gap:5px}
+  .touch #tmenu .tb.sm{width:38px;height:38px;font-size:14px}
   .touch #buildbar{left:50%;right:auto;transform:translateX(-50%);max-width:96vw;justify-content:center;padding:6px}
   .touch .bblk{width:40px;height:40px}
   #bb-blocks{gap:4px!important}
   .touch #castbar{top:calc(56% - 52px)}
   .touch.building #joy{bottom:calc(116px + var(--sb))}
   .touch.building #tbtns{bottom:calc(122px + var(--sb))}
-  .touch.building #tmenu{bottom:calc(196px + var(--sb))}
+
 }
 </style>
 </head>
@@ -715,6 +729,6 @@ canvas#scene{touch-action:none}
 <div id="err" class="panel hidden"></div>
 <div id="fps" class="hidden"></div>
 
-<script src="game.js?v=0.4.2"></script>
+<script src="game.js?v=0.4.3"></script>
 </body>
 </html>

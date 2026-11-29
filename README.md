@@ -62,7 +62,7 @@ It also plays on phones and tablets: host the folder anywhere static (or open it
 | While building: tap / press and hold | Place a block / take a block back |
 | While building: block bar, REMOVE, DONE | Pick a block, switch to removing, stop building |
 
-The game fits phones in either orientation. While you build, the block bar takes the hotbar's place; on short landscape screens the satchel shows ten slots per row and the map puts its legend beside the chart.
+The game fits phones in either orientation, down to an iPhone SE: the combat buttons sit in a compact cluster at the bottom right with ATTACK the largest, the menu buttons sit in a row under your frame in portrait (along the top in landscape), and your companions' frames and the chat stack under your own frame however many companions you have. While you build, the block bar takes the hotbar's place; on short landscape screens the satchel shows ten slots per row and the map puts its legend beside the chart.
 
 ## Combat
 Fights play like Dark Souls:
@@ -276,6 +276,7 @@ npm run build
 - [x] Josiah Williams II: rigged with his own rifle, power level 3, roaming, hunting and able to fight at your side; rifles for Josiah and Darius (aim, recoil, left hand on the foregrip, ranged bolts)
 - [x] Dark Souls combat: stamina, committed light/heavy attacks, block/parry/riposte and backstabs, lock-on, telegraphed Remnant attacks with poise and stagger, Concord Flasks refilled at Concord Beacons (where you respawn), two abilities per class
 - [x] Tama Hawthorne: rigged, yellow greatsword, a companion who starts at level 1 and power level 1 and grows like the player
+- [x] Phone layout pass: combat buttons no longer collide with the menu buttons, the character-creation name field is no longer squashed, party frames and chat stack cleanly, the interaction prompt clears the buttons in landscape
 - [x] Fixed the full-screen flicker on desktop and mobile: zero-length normals in the soldier model shaded as NaN and bloom spread them over the frame; the normals are repaired on load and the bloom bright-pass now rejects bad pixels
 - [ ] Bigger city, phase 2: the Frontier beyond the rampart, with power level 7–9 districts and bosses
 - [x] Character registry with multiple Ascendants, and Residents: retired characters who live in the city as allies
