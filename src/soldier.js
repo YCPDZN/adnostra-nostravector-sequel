@@ -17,6 +17,7 @@ export const MOVE_DUR = { flip: 0.5, bj: 0.62, roll: 0.5, landHard: 0.55, landSo
 // malia:   Malia Mascar, the Governor's wife, who strolls the plaza and the Salt Lantern. Her left hand rests on her hip.
 // nico:    Nico Brown, who walks between the Salt Lantern and the Lantern Market (see nico.js).
 // darius:  Darius Ancin, Patroller of Ad-Nostra (see darius.js).
+// tama:    Tama Hawthorne (see tama.js); she carries a greatsword like Orion's, glowing yellow.
 // josiah:  Josiah Williams II (see josiah.js). His rifle is part of his mesh, rigid in his right fist (ownWeapon).
 // james:   James Brown, Pontifex Maximus (see james.js). His scythe is part of his mesh, rigid in his right fist; his left
 //          fist is kept on the shaft by a small two-bone IK (grip: where it holds the shaft, in the right hand's frame).
@@ -27,6 +28,7 @@ const MODELS = {
   nico: { script: 'assets/nico.js', global: 'NICO_GLB_B64', mesh: 'nico', lod: 'nico_lod', energyGlow: false, proto: null, lodGeo: null },
   james: { script: 'assets/james.js', global: 'JAMES_GLB_B64', mesh: 'james', lod: 'james_lod', energyGlow: false, proto: null, lodGeo: null, grip: true },
   darius: { script: 'assets/darius.js', global: 'DARIUS_GLB_B64', mesh: 'darius', lod: 'darius_lod', energyGlow: false, proto: null, lodGeo: null },
+  tama: { script: 'assets/tama.js', global: 'TAMA_GLB_B64', mesh: 'tama', lod: 'tama_lod', energyGlow: false, proto: null, lodGeo: null },
   josiah: { script: 'assets/josiah.js', global: 'JOSIAH_GLB_B64', mesh: 'josiah', lod: 'josiah_lod', energyGlow: false, proto: null, lodGeo: null, ownWeapon: true },
 };
 export const soldierReady = (model = 'soldier') => !!MODELS[model].proto;
@@ -95,6 +97,7 @@ export const loadNico = () => loadRigged('nico');
 export const loadJames = () => loadRigged('james');
 export const loadDarius = () => loadRigged('darius');
 export const loadJosiah = () => loadRigged('josiah');
+export const loadTama = () => loadRigged('tama');
 
 // ---------------------------------------------------------------- channels
 const BONES = ['hips', 'spine', 'chest', 'neck', 'head', 'clavL', 'uarmL', 'farmL', 'handL', 'thighL', 'shinL', 'footL', 'clavR', 'uarmR', 'farmR', 'handR', 'thighR', 'shinR', 'footR'];
