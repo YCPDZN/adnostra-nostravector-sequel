@@ -10,9 +10,10 @@ import { StableBloomPass } from './bloom.js';   // UnrealBloomPass with a bright
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Sound } from './audio.js';
-import { loadSoldier, loadOrion, loadMalia, loadNico, loadJames, soldierReady, makeSoldier, animSoldier, MOVE_DUR, setSoldierLook } from './soldier.js';
+import { loadSoldier, loadOrion, loadMalia, loadNico, loadJames, loadDarius, soldierReady, makeSoldier, animSoldier, MOVE_DUR, setSoldierLook } from './soldier.js';
 import { initNico, spawnNico, talkNico } from './nico.js';
 import { initJames, spawnJames, talkJames } from './james.js';
+import { initDarius, spawnDarius, talkDarius } from './darius.js';
 import { LAIR_R, LAIRS, DRAGON_PL, DRAGON_VARIANTS, lairAt, initDragons, loadDragons, buildLairs, spawnDragons, updateDragon, dragonSlain } from './dragons.js';
 import {
   CODEX, ALIGNMENTS, TIPS, CLASSES, VISORS, QUESTS, MASCAR_IDLE, BOT_NAMES, GUILDS,
@@ -1076,7 +1077,7 @@ function buildWorld() {
   W.batch.list.push(...W.city);   // the street grid was batched as it was built
   initFarChars(S);
   buildColliderGrid(); buildDistrictPoints();
-  spawnNPCs(); spawnZuri(); spawnEnemies(); spawnShards(); spawnBots(); spawnOrion(); spawnMalia(); spawnNico(); spawnJames(); spawnAnimals(); spawnNodes();
+  spawnNPCs(); spawnZuri(); spawnEnemies(); spawnShards(); spawnBots(); spawnOrion(); spawnMalia(); spawnNico(); spawnJames(); spawnDarius(); spawnAnimals(); spawnNodes();
   buildColliderGrid();   // again, with the NPCs' counters
   G.world = true;
 }
@@ -3260,7 +3261,7 @@ function allyPlate(b, cls) {
 // for the whole realm, not per Ascendant.
 const MASCAR_KEY = 'adnostra_mascars';
 // Balance: they are strong friends, not a substitute for your own blade. See the BALANCE notes in the README.
-const MASCAR_BASE = { orion: { pl: 4, hp: 820, dmg: 28 }, malia: { pl: 3, hp: 640, dmg: 20 }, nico: { pl: 3, hp: 600, dmg: 19 }, james: { pl: 3, hp: 620, dmg: 20 } };   // Nico Brown (src/nico.js) and James Brown (src/james.js) live like the Mascars
+const MASCAR_BASE = { orion: { pl: 4, hp: 820, dmg: 28 }, malia: { pl: 3, hp: 640, dmg: 20 }, nico: { pl: 3, hp: 600, dmg: 19 }, james: { pl: 3, hp: 620, dmg: 20 }, darius: { pl: 6, hp: 1250, dmg: 42 } };   // Nico Brown, James Brown and Darius Ancin (src/nico.js, james.js, darius.js) live like the Mascars
 const legendPL = b => clamp(MASCAR_BASE[b.id].pl + Math.floor((b.level - 15) / 5), 0, 9);
 const plZones = pl => { const l = HUNT_ZONES.filter(z => ZONES[z].pl <= pl); return l.length ? l : ['ashen']; };
 function applyLegendLevel(b) {
@@ -3410,7 +3411,7 @@ function restoreParty() {
   G.D.party = partyList().map(x => x.id);
   renderParty();
 }
-const isMascar = b => b.id === 'orion' || b.id === 'malia';   // one Mascar at a time; Nico and James Brown are not Mascars
+const isMascar = b => b.id === 'orion' || b.id === 'malia';   // one Mascar at a time; Nico, James and Darius are not Mascars
 function partyOpt(b, talk) {
   return b.party ? { label: 'PART WAYS', fn: () => { leaveParty(b); talk(b, fmtQ(b.lines.part)); } }
     : { label: 'FIGHT AT MY SIDE', gold: true, fn: () => {
@@ -4503,6 +4504,7 @@ function interact(ent = nearestInteract()) {
   else if (ent.id === 'malia') talkMalia(ent);
   else if (ent.id === 'nico') talkNico(ent);
   else if (ent.id === 'james') talkJames(ent);
+  else if (ent.id === 'darius') talkDarius(ent);
   else if (ent.resident) talkResident(ent);
   else if (ent.kind === 'tram') openTram(ent.tram);
   else if (ent.kind === 'ferry') openFerry(ent.side);
@@ -4517,7 +4519,7 @@ function interact(ent = nearestInteract()) {
 function updateInteract() {
   const n = nearestInteract(), pr = $('prompt');
   if (n && !G.ui && !G.P.dead) {
-    const label = n.kind === 'shard' ? 'Recover Beacon Shard' : n.id === 'mascar' ? 'Speak with Governor Mascar' : n.id === 'zuri' ? 'Talk to Zuri Adeyemi' : n.id === 'plaque' ? 'Read the memorial plaque' : n.id === 'orion' ? 'Speak with Orion Mascar' : n.id === 'malia' ? 'Speak with Malia Mascar' : n.id === 'nico' ? 'Speak with Nico Brown' : n.id === 'james' ? 'Speak with James Brown' : n.resident ? `Speak with ${n.name}` : n.kind === 'tram' ? 'Ride the Concord tram' : n.kind === 'ferry' ? 'Read the ferry timetable' : n.kind === 'node' ? `${n.N.verb} ${n.name}${n.down > 0 ? ' (depleted)' : skillLv(n.N.skill) < n.N.level ? ` · needs ${SKILLS[n.N.skill].name} ${n.N.level}` : ''}` : 'Trade with Ilse Varn';
+    const label = n.kind === 'shard' ? 'Recover Beacon Shard' : n.id === 'mascar' ? 'Speak with Governor Mascar' : n.id === 'zuri' ? 'Talk to Zuri Adeyemi' : n.id === 'plaque' ? 'Read the memorial plaque' : n.id === 'orion' ? 'Speak with Orion Mascar' : n.id === 'malia' ? 'Speak with Malia Mascar' : n.id === 'nico' ? 'Speak with Nico Brown' : n.id === 'james' ? 'Speak with James Brown' : n.id === 'darius' ? 'Speak with Darius Ancin' : n.resident ? `Speak with ${n.name}` : n.kind === 'tram' ? 'Ride the Concord tram' : n.kind === 'ferry' ? 'Read the ferry timetable' : n.kind === 'node' ? `${n.N.verb} ${n.name}${n.down > 0 ? ' (depleted)' : skillLv(n.N.skill) < n.N.level ? ` · needs ${SKILLS[n.N.skill].name} ${n.N.level}` : ''}` : 'Trade with Ilse Varn';
     pr.innerHTML = `<b>${TOUCH ? '▶' : '[E]'}</b> ${label}`; pr.classList.remove('hidden');
   } else pr.classList.add('hidden');
 }
@@ -5406,6 +5408,9 @@ function loop(now) {
   try { await loadJames(); }
   catch (err) { console.error(err); }   // and James Brown
   initJames({ V3, G, W, CONC, makeSoldier, soldierReady, SOLDIER_MATS, allyBase, loadLegend, allyPlate, allyDialog, addHitbox, rand, pick });
+  try { await loadDarius(); }
+  catch (err) { console.error(err); }   // and Darius Ancin
+  initDarius({ V3, G, W, CONC, makeSoldier, soldierReady, SOLDIER_MATS, allyBase, loadLegend, allyPlate, allyDialog, addHitbox, rand, pick });
   initDragons({
     THREE: { Group: THREE.Group, Mesh: THREE.Mesh, MeshStandardMaterial: THREE.MeshStandardMaterial, CircleGeometry: THREE.CircleGeometry, TorusGeometry: THREE.TorusGeometry, PlaneGeometry: THREE.PlaneGeometry, Vector3: THREE.Vector3, Color: THREE.Color, Box3: THREE.Box3, DoubleSide: THREE.DoubleSide, Object3D: THREE.Object3D },
     GLTFLoader, G, W, GEO, Sound, glowMat, canvasTex, addCollider, pointBlocked, makeEnemy, makePlate, addHitbox, damage, telegraph, projectile, burst, ringFx, addChat, botSay, chatBots, rand, randi, pick, d2, esc,
