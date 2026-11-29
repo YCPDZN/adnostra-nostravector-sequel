@@ -3763,12 +3763,13 @@ function setupPlayer() {
   P.st = maxSt();
   if (D.flasks == null) { D.flaskMax = 3; D.flasks = 3; }   // saves from before the flasks (their medkits are gone)
   if (D.rest == null) D.rest = 'concordia';
+  if (D.drop) { D.credits += D.drop.cr | 0; D.drop = null; }   // (credits once dropped on death, from a test build: given back)
   if (D.pos && Math.hypot(D.pos[0], D.pos[1]) < WORLD_R - 3 && !isWaterPt(D.pos[0], D.pos[1]) && !pointBlocked(D.pos[0], D.pos[1], 0.6)) P.pos.set(D.pos[0], 0, D.pos[1]);
   P.group.position.copy(P.pos); W.scene.add(P.group);
   G.P = P;
   G.cam = { yaw: 0, pitch: 0.2, dist: TOUCH ? 6 : 5.2 };   // framed on the body, over the right shoulder (wheel or pinch to pull back)
   if (P.pos.distanceTo(SPAWN) > 1) G.cam.yaw = Math.atan2(P.pos.x - CONC.x, P.pos.z - CONC.z);
-  buildHotbar(); refreshDrop(); $('lockdot').classList.add('hidden');
+  buildHotbar(); $('lockdot').classList.add('hidden');
   loadHome(); if (G.build) toggleBuild(false);
 }
 
@@ -3855,10 +3856,7 @@ function gainXp(n) {
 }
 function playerDie() {
   const P = G.P, D = G.D; resetMotion(P); P.hp = 0; P.dead = true; P.alive = false; P.atkS = null; P.flaskT = 0; P.block = false; setLock(null); D.deaths++;
-  // your credits stay where you fell; any you'd left on the ground before are gone
-  if (D.drop) addChat('err', null, `The ${fmtNum(D.drop.cr)} credits you dropped before are lost.`);
-  D.drop = D.credits > 0 ? { x: P.pos.x, z: P.pos.z, cr: D.credits } : null; D.credits = 0; refreshDrop();
-  $('death-sub').textContent = D.drop ? `You dropped ${fmtNum(D.drop.cr)} credits where you fell. Get back to them before you fall again, or they are lost.` : 'The Concord medics will carry you back to the beacon.';
+  $('death-sub').textContent = 'The Concord medics will carry you back to the beacon.';
   $('respawn').textContent = `RISE AT THE BEACON · ${(BEACONS.find(b => b.bid === D.rest) || BEACONS[0] || { name: ' · CONCORDIA PLAZA' }).name.split(' · ')[1].toUpperCase()}`;
   Sound.sfx('death'); P.group.rotation.x = -Math.PI / 2; P.group.position.y = 0.3;
   for (const e of G.enemies) if (e.target === P) { e.target = null; e.state = 'return'; }
@@ -3964,8 +3962,7 @@ function useAbility(i) {
 // to block (a block raised just as a blow lands is a PARRY, which staggers the attacker for a RIPOSTE); strike a Remnant
 // from behind for a BACKSTAB. Tab locks the camera on to an enemy (Tab again to switch, middle mouse or Z to let go).
 // Remnants wind up before they strike (a red glint), and enough hits break their poise and stagger them. Healing comes
-// from Concord Flasks, refilled at Concord Beacons, where you return when you fall; and you drop your credits where you
-// fall, to recover if you can get back to them before you fall again.
+// from Concord Flasks, refilled at Concord Beacons, where you return when you fall.
 const SOUL = { regen: 48, delay: 0.6, sprint: 16, roll: 20, bjump: 14, parryWin: 0.2, riposte: 3.2, backstab: 2.6, rollIframes: 0.78, flaskHeal: 0.45, flaskDur: 0.95 };
 // per class: the light and heavy attacks (t: length, at: when the blow lands, dmg, reach, arc in radians, poise damage,
 // stamina; ranged ones fire a bolt instead)
@@ -4197,29 +4194,6 @@ function restAtBeacon(b) {
   ringFx(b.pos, 0x3ee6ff, 4, 0.9); burst(b.pos.clone().setY(2), 0x3ee6ff, 40, 3); Sound.sfx('heal'); saveGame();
 }
 
-// credits dropped where you fell
-let dropMarker = null;
-function refreshDrop() {
-  const D = G.D;
-  if (dropMarker) { W.scene.remove(dropMarker); dropMarker = null; }
-  if (!D.drop) return;
-  const g = new THREE.Group(); g.position.set(D.drop.x, 0, D.drop.z);
-  const pool = new THREE.Mesh(fxGeo.disc, new THREE.MeshBasicMaterial({ color: 0x4dff9a, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false }));
-  pool.rotation.x = -Math.PI / 2; pool.position.y = 0.06; pool.scale.setScalar(0.9); g.add(pool);
-  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.3, 6, 8, 1, true), new THREE.MeshBasicMaterial({ color: 0x4dff9a, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-  beam.position.y = 3; g.add(beam);
-  const gem = new THREE.Mesh(GEO.oct, glowMat(0x4dff9a, 3)); gem.scale.setScalar(0.22); gem.position.y = 1.1; g.add(gem); g.userData.gem = gem;
-  W.scene.add(g); dropMarker = g;
-}
-function updateDrop(P, dt) {
-  const D = G.D; if (!D.drop || !dropMarker) return;
-  dropMarker.userData.gem.rotation.y += dt * 2; dropMarker.userData.gem.position.y = 1.1 + Math.sin(G.time * 3) * 0.15;
-  if (!P.dead && Math.hypot(P.pos.x - D.drop.x, P.pos.z - D.drop.z) < 1.8) {
-    D.credits += D.drop.cr; banner('CREDITS RECOVERED', `⬡ ${fmtNum(D.drop.cr)}`, '', 'lv'); addChat('loot', null, `You recover ${fmtNum(D.drop.cr)} credits.`); Sound.sfx('coin');
-    burst(P.pos.clone().setY(1), 0x4dff9a, 30, 3); D.drop = null; refreshDrop(); saveGame();
-  }
-}
-
 // ---------------------------------------------------------------- fx
 const fxGeo = { ring: new THREE.RingGeometry(0.85, 1, 64), half: new THREE.RingGeometry(0.7, 1.3, 24, 1, 0, Math.PI), disc: new THREE.CircleGeometry(1, 48) };
 function addFx(obj, life, update) { W.scene.add(obj); G.fx.push({ obj, t: 0, life, update }); }
@@ -4423,7 +4397,7 @@ function updatePlayer(dt) {
   if (!P.block && blockHeld() && !busy(P) && P.rollT <= 0) setBlock(true);
   if (mouse.down === 0 && !mouse.dragged && !mouse.heavy && !G.build && performance.now() - mouse.t0 > 330) { mouse.heavy = true; startAttack('heavy'); }   // held: a heavy attack
   if (tbAtk.down && !tbAtk.heavy && performance.now() - tbAtk.t0 > 330) { tbAtk.heavy = true; startAttack('heavy'); }
-  updateAttack(P, dt); updateFlask(P, dt); updateLock(P, dt); updateDrop(P, dt);
+  updateAttack(P, dt); updateFlask(P, dt); updateLock(P, dt);
   if (D.aleT > 0) D.aleT = Math.max(0, D.aleT - dt);
   if (P.combatT <= 0) P.hp = Math.min(maxHp(), P.hp + maxHp() * 0.035 * dt);
 

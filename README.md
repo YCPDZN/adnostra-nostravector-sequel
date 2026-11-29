@@ -72,7 +72,7 @@ Fights play like Dark Souls:
 - **Lock-on** (Tab) keeps the camera on an enemy and has you face it and strafe; when it falls, the lock moves to the next one close by.
 - **Remnants telegraph** every blow: a red glint grows over them as they wind up (Hollowed raise their arms). They track you slowly while they wind up, so roll through or round the blow. Their swings can miss. Enough of your hits break a Remnant's **poise** and stagger it.
 - **Concord Flasks** heal 45% of your health (it takes a moment to drink). You carry three; Ilse Varn sells more charges, up to eight. They refill only when you **rest at a Concord Beacon**: there's one in Concordia Plaza and one by the tram stop at the edge of every hostile district. Resting also refills your health, sets the beacon as where you return when you fall, and, as at a bonfire, raises the Remnants you've cut down.
-- **When you die** you rise at the last beacon you rested at, and your credits stay where you fell, under a green beam. Walk back to them to recover them; die again first and they're gone.
+- **When you die** you rise at the last beacon you rested at.
 - Each class keeps two abilities alongside its weapon: Vanguard **Bulwark Slam** and **Judgement**, Arcwright **Chain Surge** and **Restore Field**, Shade **Bleed Mark** and **Blink**.
 
 ## Movement
@@ -272,7 +272,7 @@ npm run build
 - [x] James Brown: rigged with his scythe (two-handed, left hand kept on the shaft by IK), power level 3, roaming, hunting and able to fight at your side
 - [x] Darius Ancin: rigged, power level 6, roaming and hunting out to the Scorched Veld; comes to your aid but can't be a companion
 - [x] Josiah Williams II: rigged with his own rifle, power level 3, roaming, hunting and able to fight at your side; rifles for Josiah and Darius (aim, recoil, left hand on the foregrip, ranged bolts)
-- [x] Dark Souls combat: stamina, committed light/heavy attacks, block/parry/riposte and backstabs, lock-on, telegraphed Remnant attacks with poise and stagger, Concord Flasks refilled at Concord Beacons (where you respawn), credits dropped where you die, two abilities per class
+- [x] Dark Souls combat: stamina, committed light/heavy attacks, block/parry/riposte and backstabs, lock-on, telegraphed Remnant attacks with poise and stagger, Concord Flasks refilled at Concord Beacons (where you respawn), two abilities per class
 - [x] Fixed the full-screen flicker on desktop and mobile: zero-length normals in the soldier model shaded as NaN and bloom spread them over the frame; the normals are repaired on load and the bloom bright-pass now rejects bad pixels
 - [ ] Bigger city, phase 2: the Frontier beyond the rampart, with power level 7–9 districts and bosses
 - [x] Character registry with multiple Ascendants, and Residents: retired characters who live in the city as allies
