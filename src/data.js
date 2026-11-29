@@ -12,8 +12,10 @@
 //   2125  Croxian serves in Terra Imperia under Thomas Hawthorne; breaks away with the help of a wanderer
 //   2125  Darius Ancin, President of the Human Federation of Sol, fights Terra Imperia from exile on Janira I
 //         (in the Janira Proxima system), then reclaims Earth
+//   2125  Josiah Williams I, who led British Command in the Third World War, dies when Terra Imperia occupies Earth
 //   2127  The Catharsis under Lord Zark invades the Milky Way. On Carax, in Sagittarius A*,
-//         Croxian and the Wanderer defeat Lord Zark and the Catharsis-turned Thomas Hawthorne; Darius Ancin helps the Wanderer
+//         Croxian and the Wanderer defeat Lord Zark and the Catharsis-turned Thomas Hawthorne; Darius Ancin helps the Wanderer,
+//         and Josiah Williams II fights alongside the Wanderer's crew
 //   2137  The game — Croxian Mascar is Governor of Ad-Nostra, on the African savannah
 
 // Alignments: shown in the Codex, in the dialogue header and on the target frame.
@@ -59,6 +61,12 @@ export const CODEX = [
     'In 2125, with Thomas Hawthorne\'s Terra Imperia holding Earth, he led the Federation from exile on Janira I, in the Janira Proxima system. He fought them from there until he took Earth back.',
     'Two years later the Catharsis came, and Darius helped the Wanderer bring down Lord Zark.',
     'Then he left office. He says he found himself afterwards, doing the thing he had always loved most: public service. Now he walks Ad-Nostra as its Patroller, and hunts the Remnants as far out as the Scorched Veld. He will come to any Ascendant\'s aid, but he walks with no one: the whole city is his beat.'
+  ]},
+  { title: 'Josiah Williams II', tag: 'PRIME SECRETARY\'S CHOSEN', body: [
+    'Josiah Williams II comes from a long line in British service. His great-grandfather Josiah Richards was Cabinet Secretary from 2024 to 2029, and afterwards became Lord Richards of Norwich; the family\'s Josiahs are named for him. His grandfather, Gareth Williams, was Cabinet Secretary in the 2050s, and is remembered in the Civil Service as much for his clumsiness as for anything else.',
+    'His father, Josiah Williams I, led British Command in the Third World War. He died in 2125, when Terra Imperia occupied Earth.',
+    'In 2127 Josiah fought alongside the Wanderer\'s crew against Lord Zark\'s Catharsis.',
+    'Lately he dreams of a figure who calls itself the Prime Secretary, and who tells him, again and again, to gather allies for the next war. He does not yet know what it means. He walks Ad-Nostra with his rifle, hunts the Remnants, and will fight beside any Ascendant who asks. Perhaps that is a start.'
   ]},
   { title: 'The Outer Wards', tag: 'THE CITY', body: [
     'Ad-Nostra did not stop at the old rampart. The city grew outward in every direction until a new wall had to be raised nearly twice as far out, and the districts in between were never properly reclaimed.',
@@ -341,6 +349,7 @@ export const WORLD_CHAT = [
   'the pontifex just took three hollowed off me with one swing of that scythe',
   'darius ancin just helped me carry crates at the harbour. the former PRESIDENT. on patrol',
   'patroller ancin cleared the echo plains road before i even got there',
+  'that hooded williams guy keeps asking people if they\'ve heard of a prime secretary. anyone?',
   'LFG crater remnant, need 2 more',
   'anyone know where the beacon shards spawn? crater right?',
   'first round at the Salt Lantern is on me tonight',
@@ -541,4 +550,28 @@ export const DARIUS_LINES = {
   // (no join/part lines: he can't be a companion; see noParty in darius.js)
   fallen: ['Officer down...', 'I\'ll be back on the beat...'],
   back: ['Back on my feet. On my way.', 'Back on patrol. Coming to you.'],
+};
+
+// Josiah Williams II: Prime Secretary's Chosen. Son of Josiah Williams I (led British Command in WW3; died 2125 when Terra
+// Imperia occupied Earth); grandson of the clumsy Gareth Williams (Cabinet Secretary in the 2050s); great-grandson of Josiah
+// Richards (Cabinet Secretary 2024-2029, then Lord Richards of Norwich). Fought alongside the Wanderer's crew in 2127. Dreams
+// of the Prime Secretary, who tells him to gather allies for the next war; he can't work out what it means.
+export const JOSIAH_LINES = {
+  greet: [
+    'Josiah Williams. The second; my father was the first.\n\nYou\'re one of the Governor\'s Ascendants? Good. I\'ve been looking for people like you. I think.',
+    'Ever dreamt the same dream, night after night? No? Lucky you.',
+    'Keep your head down out there. The Remnants don\'t care who your family was.',
+  ],
+  father: 'My father led British Command in the Third World War. Josiah Williams, the first of the name.\n\nHe died in 2125, when Terra Imperia took Earth. I like to think he went down fighting. I\'m told he did.\n\nI carry his name. I try to carry the rest of it, too.',
+  lineage: 'We Williamses have been in service a long time.\n\nMy grandfather, Gareth, was Cabinet Secretary in the 2050s. A brilliant man, by all accounts, and the clumsiest one in Whitehall. Family legend says he once set fire to a briefing with his own tea.\n\nAnd his grandfather... no, my great-grandfather. Josiah Richards. Cabinet Secretary from 2024 to 2029, then Lord Richards of Norwich. Every Josiah in the family is named for him.',
+  wanderer: 'In 2127 I fought alongside the Wanderer\'s crew, against Lord Zark and the Catharsis.\n\nI wasn\'t the hero of that story. I was one of the people standing next to the hero. That\'s honour enough.',
+  dreams: 'I keep dreaming of someone. A figure who calls itself the Prime Secretary.\n\nEvery time, it says the same thing: gather allies for the next war.\n\nWhat next war? Against whom? I\'ve no idea. But it\'s said it so many times now that I\'ve stopped thinking it\'s only a dream.',
+  join: 'Allies for the next war. Maybe this is what it meant.\n\nLead on. I\'ll cover you from range. If I go down, I\'ll get up again in Concordia Plaza and come and find you.',
+  part: 'Fair enough.\n\nI\'ll be about. Out hunting, or nursing a drink in the Lantern. Come and find me if you want company.',
+  full: 'You\'ve a full company already. Make room and I\'ll come.',
+  rejoin: 'Still here. Lead on.',
+  joinSay: ['With you.', 'Covering you.', 'Allies, then.'],
+  partSay: ['Good hunting.', 'Watch yourself.'],
+  fallen: ['Not like this...', 'Prime Secretary won\'t be pleased...'],
+  back: ['Back up. On my way.', 'On my feet. Coming to you.'],
 };
