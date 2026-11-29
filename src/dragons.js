@@ -343,7 +343,7 @@ function attack(e, t, dt) {
     act(e, 'sweep');
     C.telegraph(at, R, 2, () => {
       C.ringFx(at, L.glow, R, 0.6); C.burst(at.clone().setY(1), L.breath, 70, 9); C.Sound.sfx('boom');
-      for (const v of victims(e, p => C.d2(p, at) < R)) C.damage(v, 150 * C.rand(0.9, 1.1), e);
+      for (const v of victims(e, p => C.d2(p, at) < R)) C.damage(v, 150 * C.rand(0.9, 1.1), e, { aoe: true });
     });
   }
   // its breath, down the ground in front of it
@@ -355,7 +355,7 @@ function attack(e, t, dt) {
     act(e, 'breath', { far: spots[5].p });
     spots.forEach((s, i) => C.telegraph(s.p, s.r, 1.6 + i * 0.08, () => {
       C.burst(s.p.clone().setY(1.2), L.breath, 40, 6 + i); C.ringFx(s.p, L.breath, s.r, 0.5);
-      for (const v of victims(e, p => C.d2(p, s.p) < s.r)) if (!hit.has(v)) { hit.add(v); C.damage(v, 210 * C.rand(0.9, 1.1), e); }
+      for (const v of victims(e, p => C.d2(p, s.p) < s.r)) if (!hit.has(v)) { hit.add(v); C.damage(v, 210 * C.rand(0.9, 1.1), e, { aoe: true }); }
     }));
   }
   // bolts for anything out of reach

@@ -147,7 +147,10 @@ export const TIPS = [
   'Hollowed lose interest if you lead them too far from where they rose.',
   'Shades who strike from Blink deal guaranteed critical damage.',
   'The whole city is a sanctuary, from Concordia Plaza on the harbour out to the wall. Only the old districts and the Frontier beside them are not.',
-  'Quartermaster Ilse Varn sells medkits and weapon tuning. Press 5 to use a medkit.',
+  'Quartermaster Ilse Varn sells flask charges and weapon tuning. Press 3 to drink a Concord Flask; rest at a Concord Beacon to refill them.',
+  'Click to attack, hold for a heavy attack. Hold the right mouse button to block; block just as a blow lands to parry, then strike for a riposte.',
+  'Tab locks on to an enemy. Watch for the red glint: that is a Remnant about to strike. Roll (Q) through it.',
+  'You drop your credits where you fall. Get back to them before you fall again.',
   'Thomas Hawthorne was Orion Mascar\'s apprentice before the Siege of Harbin.',
   'Carax orbits Sagittarius A*, the black hole at the heart of the galaxy.',
   'Echo Drones attack from range. Close the distance, or out-range them as an Arcwright.',
@@ -170,9 +173,7 @@ export const CLASSES = {
     hp: 170, en: 100, range: 3.6, gcd: 1.0, crit: 0.1, weapon: 'blade',
     desc: 'Heavy plate and heavy blades. Vanguards stand where the line must not break, trading blows that would fell anyone else.',
     abil: [
-      { id: 'riven', name: 'Riven Strike', icon: '⚔', cost: 0, cd: 0, target: true, desc: 'A heavy blade strike.', dmg: 18 },
       { id: 'slam', name: 'Bulwark Slam', icon: '◎', cost: 20, cd: 6, target: false, desc: 'Strike the ground, damaging all enemies within 6m.', dmg: 15, radius: 6 },
-      { id: 'guard', name: 'Concord Guard', icon: '⛨', cost: 25, cd: 18, target: false, desc: 'Raise a barrier that absorbs 60 damage for 8s.', shield: 60, dur: 8 },
       { id: 'judge', name: 'Judgement', icon: '✦', cost: 35, cd: 12, target: true, desc: 'The Governor\'s justice, delivered by hand.', dmg: 50 },
     ]
   },
@@ -181,10 +182,8 @@ export const CLASSES = {
     hp: 120, en: 120, range: 24, gcd: 1.0, crit: 0.12, weapon: 'staff',
     desc: 'Engineers who learned to turn the Catharsis\'s own technology against it. Arcwrights strike from afar with salvaged lightning.',
     abil: [
-      { id: 'bolt', name: 'Arc Bolt', icon: 'ϟ', cost: 0, cd: 0, target: true, desc: 'Hurl a bolt of salvaged lightning.', dmg: 16, proj: true },
       { id: 'chain', name: 'Chain Surge', icon: '⌁', cost: 25, cd: 7, target: true, desc: 'Lightning leaps from the target to up to 3 nearby enemies.', dmg: 14, jump: 10 },
       { id: 'restore', name: 'Restore Field', icon: '✚', cost: 30, cd: 20, target: false, desc: 'Restore 45% of your maximum health.', heal: 0.45 },
-      { id: 'lance', name: 'Overcharge Lance', icon: '➶', cost: 40, cd: 14, target: true, desc: 'A lance of white-hot plasma.', dmg: 62, proj: true, big: true },
     ]
   },
   shade: {
@@ -192,10 +191,8 @@ export const CLASSES = {
     hp: 135, en: 100, range: 3.6, gcd: 0.8, crit: 0.2, weapon: 'daggers',
     desc: 'They move between moments. Shades strike where the Remnants are blind and are gone before the crimson light can find them.',
     abil: [
-      { id: 'cut', name: 'Phase Cut', icon: '⟋', cost: 0, cd: 0, target: true, desc: 'A swift, precise cut.', dmg: 14 },
       { id: 'bleed', name: 'Bleed Mark', icon: '☍', cost: 20, cd: 8, target: true, desc: 'Mark the target: 6 damage, then 8 per second for 6s.', dmg: 6, dot: 8, dur: 6 },
       { id: 'blink', name: 'Blink', icon: '⇝', cost: 20, cd: 12, target: true, desc: 'Step behind the target. Your next attack is a guaranteed critical.', range: 22 },
-      { id: 'flurry', name: 'Eclipse Flurry', icon: '✸', cost: 40, cd: 15, target: true, desc: 'Five strikes in a heartbeat, 11 damage each.', dmg: 11, hits: 5 },
     ]
   }
 };
@@ -365,7 +362,7 @@ export const WORLD_CHAT = [
   'pro tip: the plaza is a sanctuary, kite them back if you\'re low',
   'did the remnant just one-shot me or am i crazy',
   'o7 to everyone who fought in 2127',
-  'Ilse Varn\'s medkits are a scam. i buy 10 a day',
+  'died to a hollowed i could have parried. lost 900 credits. i am fine',
   'anyone else hear the shards humming?? creepy',
   'the sunsets here never get old',
   'there was an argument at the Lantern about Orion vs Daniel Brown again. chairs were thrown',

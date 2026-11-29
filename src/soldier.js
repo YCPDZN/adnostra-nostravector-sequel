@@ -228,7 +228,7 @@ ACT_SRC.stabL = mirrorAct(ACT_SRC.stabR);
 const ACTS = {};
 for (const [name, a] of Object.entries(ACT_SRC)) ACTS[name] = { name, dur: a.dur, ch: Object.entries(a.ch).map(([k, keys]) => [CH[k], keys]) };
 const COMBOS = { blade: ['slashA', 'slashB', 'heavy'], greatsword: ['slashA', 'heavy', 'slashB', 'heavy'], daggers: ['stabR', 'stabL', 'stabR', 'spin'], staff: ['cast'], scythe: ['reapA', 'reapB', 'reapA', 'harvest'], gun: ['shoot'], none: ['slashA', 'slashB'] };
-const HINTS = { slam: 'slam', guard: 'guard', restore: 'heal', bolt: 'cast', chain: 'cast', lance: 'lance', judge: 'heavy', wave: 'wave', salute: 'salute', cast: 'cast', blink: 'spin' };
+const HINTS = { lightA: 'slashA', lightB: 'slashB', stabA: 'stabR', stabB: 'stabL', heavyH: 'heavy', spinH: 'spin', riposte: 'heavy', slam: 'slam', guard: 'guard', restore: 'heal', bolt: 'cast', chain: 'cast', lance: 'lance', judge: 'heavy', wave: 'wave', salute: 'salute', cast: 'cast', blink: 'spin' };
 
 // ---------------------------------------------------------------- weapons (on the hand bones)
 function makeWeapon(kind, accent, mats) {
@@ -327,7 +327,7 @@ export function makeSoldier({ model = 'soldier', energy = 0x3ee6ff, accent = 0x3
     // a rifle: the left hand goes to the foregrip, only while aiming (in combat or firing)
     grip: MD.grip ? { at: (root.updateMatrixWorld(true), B.handR.worldToLocal(B.handL.getWorldPosition(new THREE.Vector3()))), w: 0, B }
       : weapon === 'gun' ? { at: new THREE.Vector3(0, -0.36, 0.07), w: 0, B, aim: true } : null,
-    st: { lx: null, lz: 0, lyaw: 0, yawRate: 0, spd: 0, vy: 0, ly: 0, phase: Math.random() * TAU, seed: Math.random() * 100, air: 0, slide: 0, glide: 0, combat: 0,
+    st: { lx: null, lz: 0, lyaw: 0, yawRate: 0, spd: 0, vy: 0, ly: 0, phase: Math.random() * TAU, seed: Math.random() * 100, air: 0, slide: 0, glide: 0, combat: 0, blk: 0,
       act: null, actT: 0, combo: 0, lastAtk: 0, C: new Float32Array(NCH), T: new Float32Array(NCH), Q: new Float32Array(NCH), flipWas: 0, bjWas: 0, rollWas: 0 },
     farBake: () => ({ key: model, body: MD.lodGeo, glow: null }),
     // compatibility with the box rig's API (old code pokes these)
@@ -510,6 +510,10 @@ export function animSoldier(r, e, dt, t, visible = true) {
     if (e.bjT > 0) { const u = clamp(e.bjT / MOVE_DUR.bj, 0, 1); Q.fill(0); poseBulletJump(Q, 1); lerpInto(T, Q, 1 - ss(0.8, 1, u)); k = 26; }
     if (e.flipT > 0) { const u = clamp(e.flipT / MOVE_DUR.flip, 0, 1); Q.fill(0); poseTuck(Q, 1); lerpInto(T, Q, Math.sin(Math.PI * u)); k = 28; }
     if (e.rollT > 0) { const u = clamp(e.rollT / MOVE_DUR.roll, 0, 1); Q.fill(0); poseTuck(Q, 1); S(Q, 'pivDY', -0.45 * Math.sin(Math.PI * u)); lerpInto(T, Q, Math.min(1, Math.sin(Math.PI * u) * 1.6)); k = 30; }
+    // ---- blocking (e.block): weapon raised across the body, off hand up; legs and torso carry on as they were
+    st.blk += ((e.block ? 1 : 0) - st.blk) * (1 - Math.exp(-dt * (e.block ? 20 : 10)));
+    if (st.blk > 0.01) { const w = st.blk, o = (n, v) => { const ci = CH[n]; T[ci] += (v - T[ci]) * w; };
+      o('uarmR.x', -1.1); o('uarmR.z', 0.35); o('farmR.x', -1.5); o('handR.x', 0.3); o('uarmL.x', -1.0); o('uarmL.z', -0.3); o('farmL.x', -1.8); o('chest.y', 0.15); k = Math.max(k, 22); }
     // ---- act overlay (only its own channels)
     if (st.act) {
       const a = st.act, u = st.actT / a.dur;

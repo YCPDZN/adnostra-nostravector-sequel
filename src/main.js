@@ -1078,7 +1078,7 @@ function buildWorld() {
   W.batch.list.push(...W.city);   // the street grid was batched as it was built
   initFarChars(S);
   buildColliderGrid(); buildDistrictPoints();
-  spawnNPCs(); spawnZuri(); spawnEnemies(); spawnShards(); spawnBots(); spawnOrion(); spawnMalia(); spawnNico(); spawnJames(); spawnDarius(); spawnJosiah(); spawnAnimals(); spawnNodes();
+  spawnNPCs(); spawnZuri(); spawnEnemies(); spawnShards(); spawnBots(); spawnOrion(); spawnMalia(); spawnNico(); spawnJames(); spawnDarius(); spawnJosiah(); spawnAnimals(); spawnNodes(); buildBeacons();
   buildColliderGrid();   // again, with the NPCs' counters
   G.world = true;
 }
@@ -3707,7 +3707,7 @@ const chatBots = () => G.bots.filter(b => !b.ally);   // the simulated players (
 // =====================================================================
 const SPAWN = new V3(CONC.x, 0, CONC.z + 8);   // in Concordia Plaza, in front of the Governor
 function newSave(name, cls, visor) {
-  return { v: 1, id: newId(), name, cls, visor, party: [], armour: 1, trams: ['concordia', 'plaza'], level: 1, xp: 0, credits: 30, medkits: 3, wpn: 0, arm: 0, q: { i: 0, st: 'available', p: 0 }, aleT: 0, kills: 0, deaths: 0, title: 'Ascendant', played: 0, completed: 0, pos: null, created: Date.now() };
+  return { v: 1, id: newId(), name, cls, visor, party: [], armour: 1, trams: ['concordia', 'plaza'], level: 1, xp: 0, credits: 30, flasks: 3, flaskMax: 3, rest: 'concordia', wpn: 0, arm: 0, q: { i: 0, st: 'available', p: 0 }, aleT: 0, kills: 0, deaths: 0, title: 'Ascendant', played: 0, completed: 0, pos: null, created: Date.now() };
 }
 const xpNext = l => Math.round(140 * Math.pow(l, 1.55));
 // ---- power level (0–9), as in RuneScape: Dragonwilds. Yours comes from your armour; zones and enemies have their own.
@@ -3758,13 +3758,17 @@ function setupPlayer() {
     landT: 0, landHard: false, qHeld: false, jumpHeld: false, dustT: 0, combat: false,
     hp: maxHp(), en: maxEn(), shield: 0, shieldT: 0, target: null, gcd: 0, cds: {}, autoOn: false, autoT: 0, combatT: 0,
     critNext: false, atk: 0, move: 0, danceT: 0, medT: 0, height: 2.1, radius: 0.45,
+    st: 0, stT: 0, atkS: null, block: false, blockT: 0, lock: null, flaskT: 0, staggerT: 0, invulnT: 0, combo: 0,
   };
+  P.st = maxSt();
+  if (D.flasks == null) { D.flaskMax = 3; D.flasks = 3; }   // saves from before the flasks (their medkits are gone)
+  if (D.rest == null) D.rest = 'concordia';
   if (D.pos && Math.hypot(D.pos[0], D.pos[1]) < WORLD_R - 3 && !isWaterPt(D.pos[0], D.pos[1]) && !pointBlocked(D.pos[0], D.pos[1], 0.6)) P.pos.set(D.pos[0], 0, D.pos[1]);
   P.group.position.copy(P.pos); W.scene.add(P.group);
   G.P = P;
   G.cam = { yaw: 0, pitch: 0.2, dist: TOUCH ? 6 : 5.2 };   // framed on the body, over the right shoulder (wheel or pinch to pull back)
   if (P.pos.distanceTo(SPAWN) > 1) G.cam.yaw = Math.atan2(P.pos.x - CONC.x, P.pos.z - CONC.z);
-  buildHotbar();
+  buildHotbar(); refreshDrop(); $('lockdot').classList.add('hidden');
   loadHome(); if (G.build) toggleBuild(false);
 }
 
@@ -3790,7 +3794,7 @@ function damage(tgt, amt, src, opt = {}) {
   const P = G.P;
   if (tgt === P) {
     if (P.dead) return;
-    if (P.rollT > 0) { floater(P.pos, 'DODGE', '#9fdcff', 2.3); return; }
+    amt = Math.round(defend(P, amt, src, opt)); if (amt <= 0) return;
     if (P.shield > 0) { const a = Math.min(P.shield, amt); P.shield -= a; amt -= a; floater(P.pos, 'ABSORB ' + a, '#9fdcff', 2.3); }
     P.combatT = 6;
     if (amt <= 0) return;
@@ -3829,7 +3833,6 @@ function killEnemy(e, src) {
     D.kills++;
     questEvent(e.isBoss ? 'boss' : e.type, e);
     if (zoneAt(e.pos.x, e.pos.z) === 'crater' && !e.isBoss && D.q.i === 2 && D.q.st === 'active' && Math.random() < 0.4) { addChat('loot', null, 'You loot: [Beacon Shard]'); questEvent('shard'); }
-    if (Math.random() < 0.06 && !e.isBoss) { D.medkits++; addChat('loot', null, 'You loot: [Concord Medkit]'); }
     if (Math.random() < 0.22 && invAdd('scrap', 1)) addChat('loot', null, 'You loot: [Scrap metal]');
     if (e.level >= 4 && Math.random() < 0.06 && invAdd('circuitry', 1)) addChat('loot', null, 'You loot: [Circuitry]');
     if (e.isBoss) { addChat('world', null, `${D.name} has destroyed the Remnant of the Catharsis!`, 'sys'); setTimeout(() => botSay(pick(chatBots()), pick(['GG ' + D.name + '!!', 'legend', 'WOW', 'grats ' + D.name, 'o7 hero'])), 1500); }
@@ -3851,13 +3854,19 @@ function gainXp(n) {
   }
 }
 function playerDie() {
-  const P = G.P; resetMotion(P); P.hp = 0; P.dead = true; P.alive = false; P.autoOn = false; G.D.deaths++;
+  const P = G.P, D = G.D; resetMotion(P); P.hp = 0; P.dead = true; P.alive = false; P.atkS = null; P.flaskT = 0; P.block = false; setLock(null); D.deaths++;
+  // your credits stay where you fell; any you'd left on the ground before are gone
+  if (D.drop) addChat('err', null, `The ${fmtNum(D.drop.cr)} credits you dropped before are lost.`);
+  D.drop = D.credits > 0 ? { x: P.pos.x, z: P.pos.z, cr: D.credits } : null; D.credits = 0; refreshDrop();
+  $('death-sub').textContent = D.drop ? `You dropped ${fmtNum(D.drop.cr)} credits where you fell. Get back to them before you fall again, or they are lost.` : 'The Concord medics will carry you back to the beacon.';
+  $('respawn').textContent = `RISE AT THE BEACON · ${(BEACONS.find(b => b.bid === D.rest) || BEACONS[0] || { name: ' · CONCORDIA PLAZA' }).name.split(' · ')[1].toUpperCase()}`;
   Sound.sfx('death'); P.group.rotation.x = -Math.PI / 2; P.group.position.y = 0.3;
   for (const e of G.enemies) if (e.target === P) { e.target = null; e.state = 'return'; }
   closeAllUI(); $('death').classList.remove('hidden');
 }
 function respawn() {
-  const P = G.P; resetMotion(P); P.dead = false; P.alive = true; P.hp = maxHp(); P.en = maxEn(); P.pos.copy(SPAWN); P.group.rotation.x = 0; P.shield = 0;
+  const P = G.P, D = G.D; resetMotion(P); P.dead = false; P.alive = true; P.hp = maxHp(); P.en = maxEn(); P.st = maxSt(); P.pos.copy(beaconPos(D.rest)); P.group.rotation.x = 0; P.shield = 0;
+  D.flasks = flaskMax(); buildHotbarCounts();
   setTarget(null); $('death').classList.add('hidden'); burst(P.pos.clone().setY(1), 0x3ee6ff, 40, 3); Sound.sfx('heal');
   G.cam.yaw = 0;
 }
@@ -3893,33 +3902,34 @@ function cycleTarget() {
 }
 function rollCrit() { const P = G.P; if (P.critNext) { P.critNext = false; return true; } return Math.random() < CL().crit; }
 function hitTarget(t, base, opt = {}) {
-  const crit = opt.noCrit ? false : rollCrit();
-  damage(t, base * dmgScale() * (crit ? 1.8 : 1) * rand(0.92, 1.08), G.P, { crit });
+  const crit = opt.noCrit ? !!opt.crit : rollCrit();
+  damage(t, base * dmgScale() * (crit && !opt.noCrit ? 1.8 : 1) * rand(0.92, 1.08), G.P, { crit });
+  if (t.kind === 'enemy') poiseHit(t, opt.poise || 0);
 }
 function faceTo(ent, pos) { ent.yaw = Math.atan2(pos.x - ent.pos.x, pos.z - ent.pos.z); }
 
 function useAbility(i) {
   const P = G.P; if (!P || P.dead || G.mode !== 'world') return;
-  if (i === 4) return useMedkit();
-  const c = CL(), ab = c.abil[i];
+  const c = CL(); if (i >= c.abil.length) return useFlask();
+  const ab = c.abil[i]; if (busy(P) || P.rollT > 0) return;
   if ((P.cds[ab.id] || 0) > 0 || P.gcd > 0) { if ((P.cds[ab.id] || 0) > 0) msg('Ability not ready'); return; }
   if (P.en < ab.cost) { msg('Not enough energy'); return; }
   let t = P.target;
   if (ab.target) {
-    if (!t || !t.alive || t.kind !== 'enemy') { t = nearestEnemy((ab.range || c.range) + 2); if (!t) { msg('No target'); return; } setTarget(t); }
+    if (!t || !t.alive || t.kind !== 'enemy') { t = aimTarget((ab.range || c.range) + 2, 1.6); if (!t) { msg('No target'); return; } if (!P.lock) setTarget(t); }
     const d = d2(P.pos, t.pos) - t.radius;
     if (d > (ab.range || c.range)) { msg('Out of range'); return; }
     faceTo(P, t.pos);
   }
-  P.en -= ab.cost; P.cds[ab.id] = ab.cd; P.gcd = c.gcd; P.combatT = 6; if (t) P.autoOn = true; P.actHint = ab.id; P.atk = 0.3;
+  P.en -= ab.cost; P.cds[ab.id] = ab.cd; P.gcd = c.gcd; P.combatT = 6; P.actHint = ab.id; P.atk = 0.3; P.st -= 10; P.stT = SOUL.delay;
   const slot = $('hotbar').children[i]; slot.classList.remove('flash'); void slot.offsetWidth; slot.classList.add('flash');
   const hand = P.pos.clone().setY(1.4);
   switch (ab.id) {
     case 'riven': case 'cut': hitTarget(t, ab.dmg); slashFx(t, c.hex); Sound.sfx('slash'); break;
-    case 'judge': hitTarget(t, ab.dmg); slashFx(t, 0xe8c46a, 1.8); ringFx(t.pos, 0xe8c46a, 3, 0.4); Sound.sfx('heavy'); break;
+    case 'judge': hitTarget(t, ab.dmg, { poise: 40 }); slashFx(t, 0xe8c46a, 1.8); ringFx(t.pos, 0xe8c46a, 3, 0.4); Sound.sfx('heavy'); break;
     case 'slam': {
       ringFx(P.pos, c.hex, ab.radius, 0.45); Sound.sfx('heavy'); let n = 0;
-      for (const e of G.enemies) if (e.alive && d2(P.pos, e.pos) - e.radius < ab.radius) { hitTarget(e, ab.dmg); n++; }
+      for (const e of G.enemies) if (e.alive && d2(P.pos, e.pos) - e.radius < ab.radius) { hitTarget(e, ab.dmg, { poise: 20 }); n++; }
       break;
     }
     case 'guard': P.shield = Math.round(ab.shield * (1 + 0.1 * (G.D.level - 1))); P.shieldT = ab.dur; Sound.sfx('shield'); break;
@@ -3946,12 +3956,268 @@ function useAbility(i) {
     case 'flurry': for (let k = 0; k < ab.hits; k++) G.timers.push({ t: k * 0.12, fn: () => { if (t.alive) { hitTarget(t, ab.dmg); slashFx(t, c.hex, 0.8); Sound.sfx('slash'); P.atk = 0.2; } } }); break;
   }
 }
-function useMedkit() {
+// =====================================================================
+//  SOULS COMBAT
+// =====================================================================
+// Combat the Dark Souls way. Every swing is a committed light or heavy attack (click, or hold, the left mouse button);
+// attacks, dodge rolls, sprinting and blocking all spend stamina, which comes back once you stop. Hold the right button
+// to block (a block raised just as a blow lands is a PARRY, which staggers the attacker for a RIPOSTE); strike a Remnant
+// from behind for a BACKSTAB. Tab locks the camera on to an enemy (Tab again to switch, middle mouse or Z to let go).
+// Remnants wind up before they strike (a red glint), and enough hits break their poise and stagger them. Healing comes
+// from Concord Flasks, refilled at Concord Beacons, where you return when you fall; and you drop your credits where you
+// fall, to recover if you can get back to them before you fall again.
+const SOUL = { regen: 48, delay: 0.6, sprint: 16, roll: 20, bjump: 14, parryWin: 0.2, riposte: 3.2, backstab: 2.6, rollIframes: 0.78, flaskHeal: 0.45, flaskDur: 0.95 };
+// per class: the light and heavy attacks (t: length, at: when the blow lands, dmg, reach, arc in radians, poise damage,
+// stamina; ranged ones fire a bolt instead)
+const ATTACKS = {
+  vanguard: { light: { t: 0.55, at: 0.22, dmg: 11, reach: 3.4, arc: 1.9, poise: 12, st: 18, hints: ['lightA', 'lightB'], sfx: 'slash' },
+    heavy: { t: 0.82, at: 0.42, dmg: 26, reach: 3.8, arc: 2.2, poise: 30, st: 34, hints: ['heavyH'], sfx: 'heavy' }, block: 0.85 },
+  shade: { light: { t: 0.38, at: 0.14, dmg: 8, reach: 3.0, arc: 1.6, poise: 7, st: 12, hints: ['stabA', 'stabB'], sfx: 'slash' },
+    heavy: { t: 0.62, at: 0.3, dmg: 17, reach: 3.2, arc: 6.3, poise: 18, st: 26, hints: ['spinH'], sfx: 'heavy' }, block: 0.65, backstab: 3.2 },
+  arcwright: { light: { t: 0.5, at: 0.2, dmg: 9, reach: 24, ranged: true, poise: 6, st: 14, hints: ['cast'], sfx: 'zap', size: 0.12 },
+    heavy: { t: 0.88, at: 0.55, dmg: 24, reach: 26, ranged: true, poise: 24, st: 30, hints: ['lance'], sfx: 'lance', size: 0.3 }, block: 0.6 },
+};
+const maxSt = () => 100 + 2 * (G.D.level - 1);
+const flaskMax = () => G.D.flaskMax || 3;
+const _sv = new V3();
+function spendSt(n) {
+  const P = G.P; if (P.st <= 0) { msg('Out of stamina'); return false; }
+  P.st -= n; P.stT = SOUL.delay; return true;   // you can always start a move with any stamina left; it may go negative
+}
+const busy = P => P.atkS || P.flaskT > 0 || P.staggerT > 0;
+// the enemy a swing (or an ability) is aimed at: the lock-on, or the nearest one roughly in front, within range
+function aimTarget(range, cone = 1.1) {
+  const P = G.P;
+  if (P.lock && P.lock.alive && d2(P.pos, P.lock.pos) - P.lock.radius <= range) return P.lock;
+  const fwd = _sv.set(Math.sin(P.yaw), 0, Math.cos(P.yaw)); let best = null, bs = Infinity;
+  const inp = inputDir(); if (inp) fwd.copy(inp);
+  for (const e of G.enemies) {
+    if (!e.alive) continue; const dx = e.pos.x - P.pos.x, dz = e.pos.z - P.pos.z, d = Math.hypot(dx, dz) - e.radius;
+    if (d > range) continue; const ang = Math.acos(clamp((dx * fwd.x + dz * fwd.z) / Math.max(1e-4, Math.hypot(dx, dz)), -1, 1));
+    if (ang > cone && d > 1.2) continue; const sc = d + ang * 3; if (sc < bs) { bs = sc; best = e; }
+  }
+  return best;
+}
+const facingAway = (e, from) => {   // is e turned away from `from` (a backstab angle)?
+  const dx = from.x - e.pos.x, dz = from.z - e.pos.z, l = Math.hypot(dx, dz) || 1;
+  return (Math.sin(e.yaw) * dx + Math.cos(e.yaw) * dz) / l < -0.45;
+};
+function startAttack(kind) {
+  const P = G.P; if (!P || P.dead || G.ui || G.mode !== 'world' || G.build) return;
+  if (P.atkS) { if (P.atkS.t > P.atkS.def.at + 0.05 && !P.atkS.queued) P.atkS.queued = kind; return; }   // chain the next swing
+  if (busy(P) || P.rollT > 0 || P.slideT >= 0 || P.bjT > 0 || P.pos.y > (P.gy || 0) + 0.05) return;
+  const A = ATTACKS[G.D.cls] || ATTACKS.vanguard, def = A[kind];
+  // a riposte (a parried, staggered Remnant just in front) or a backstab (one turned away), instead of a plain light attack
+  let special = null, tgt = null;
+  if (kind === 'light' && !def.ranged) {
+    for (const e of G.enemies) {
+      if (!e.alive || e.dragon || d2(P.pos, e.pos) - e.radius > 2.4) continue;
+      if (e.ripT > 0) { special = 'riposte'; tgt = e; break; }
+      if (!e.isBoss && e.wind <= 0 && facingAway(e, P.pos) && !special) { special = 'backstab'; tgt = e; }
+    }
+  }
+  if (!special && !spendSt(def.st)) return;
+  if (special) { P.st -= 8; P.stT = SOUL.delay; }
+  tgt = tgt || aimTarget(def.ranged ? def.reach : def.reach + 2.5);
+  if (tgt) faceTo(P, tgt.pos); else { const d = inputDir(); if (d) P.yaw = Math.atan2(d.x, d.z); }
+  P.combo = (P.combo || 0) + 1;
+  P.atkS = { kind, def, t: 0, hit: false, special, tgt, queued: null };
+  P.actHint = special === 'riposte' ? 'riposte' : special === 'backstab' ? (G.D.cls === 'shade' ? 'stabA' : 'heavyH') : def.hints[P.combo % def.hints.length];
+  P.atk = 0.3; P.combatT = 6; P.vel.multiplyScalar(0.3);
+  if (special) { P.invulnT = def.at + 0.35; if (special === 'riposte') { tgt.ripT = 0; tgt.stagT = Math.max(tgt.stagT, 1.2); } }
+}
+function updateAttack(P, dt) {
+  const S = P.atkS; if (!S) return;
+  S.t += dt;
+  if (S.tgt && S.tgt.alive && S.t < S.def.at) faceTo(P, S.tgt.pos);   // track your target until the blow lands
+  if (!S.hit && S.t >= S.def.at) { S.hit = true; landAttack(P, S); }
+  const end = S.special ? S.def.at + 0.45 : S.def.t;
+  if (S.t >= end || (S.queued && S.t >= S.def.at + 0.12 && !S.special)) {
+    const q = S.queued; P.atkS = null; if (q) startAttack(q);
+  }
+}
+function landAttack(P, S) {
+  const D = G.D, c = CL(), def = S.def, A = ATTACKS[D.cls] || ATTACKS.vanguard;
+  if (def.ranged) {
+    const t = S.tgt && S.tgt.alive ? S.tgt : aimTarget(def.reach);
+    const hand = P.pos.clone().setY(P.pos.y + 1.4).addScaledVector(_sv.set(Math.sin(P.yaw), 0, Math.cos(P.yaw)), 0.5);
+    if (t) projectile(hand, t, S.kind === 'heavy' ? 0xffffff : c.hex, def.size, S.kind === 'heavy' ? 44 : 34, () => hitTarget(t, def.dmg, { poise: def.poise }));
+    else { const dummy = { pos: P.pos.clone().addScaledVector(_sv.set(Math.sin(P.yaw), 0, Math.cos(P.yaw)), 22), alive: true, height: 2.8, radius: 0.1 }; projectile(hand, dummy, c.hex, def.size, 34, () => {}); }
+    Sound.sfx(def.sfx); return;
+  }
+  if (S.special) {
+    const e = S.tgt; if (!e || !e.alive) return;
+    const mul = S.special === 'riposte' ? SOUL.riposte : (A.backstab || SOUL.backstab);
+    hitTarget(e, def.dmg * mul, { noCrit: true, crit: true, poise: 60 });
+    floater(e.pos, S.special === 'riposte' ? 'RIPOSTE' : 'BACKSTAB', '#ffd166', e.height + 0.4, true);
+    slashFx(e, 0xffd166, 1.8); burst(e.pos.clone().setY(e.height * 0.6), 0xff5a6e, 30, 4); Sound.sfx('heavy');
+    return;
+  }
+  let n = 0; const fx = Math.sin(P.yaw), fz = Math.cos(P.yaw);
+  for (const e of G.enemies) {
+    if (!e.alive) continue; const dx = e.pos.x - P.pos.x, dz = e.pos.z - P.pos.z, d = Math.hypot(dx, dz);
+    if (d - e.radius > def.reach) continue;
+    if (def.arc < 6 && d > 0.6 && Math.acos(clamp((dx * fx + dz * fz) / d, -1, 1)) > def.arc / 2) continue;
+    hitTarget(e, def.dmg, { poise: def.poise }); n++; if (n <= 2) slashFx(e, c.hex, S.kind === 'heavy' ? 1.6 : 1.1);
+  }
+  Sound.sfx(n ? def.sfx : 'slide');
+}
+// blocking and parrying (P.block is held; P.blockT counts up from the moment it was raised)
+function setBlock(on) {
+  const P = G.P; if (!P) return;
+  if (on && !P.block && !P.dead) { P.block = true; P.blockT = 0; }
+  else if (!on) P.block = false;
+}
+// a Remnant's blow arriving at you: dodged, parried, blocked, or taken. Returns the damage still to take.
+function defend(P, amt, src, opt) {
+  if (P.invulnT > 0) return 0;
+  if (P.rollT > 0 && P.rollT < MOVE_DUR.roll * SOUL.rollIframes) { floater(P.pos, 'DODGE', '#9fdcff', 2.3); return 0; }
+  if (!P.block || busy(P) || opt.aoe || !src || !src.pos) return amt;
+  const dx = src.pos.x - P.pos.x, dz = src.pos.z - P.pos.z, l = Math.hypot(dx, dz) || 1;
+  if ((Math.sin(P.yaw) * dx + Math.cos(P.yaw) * dz) / l < 0.3) return amt;   // it came from the side or behind
+  if (opt.melee && P.blockT < SOUL.parryWin && !src.isBoss && !src.dragon) {   // PARRY
+    src.wind = 0; src.stagT = 2.6; src.ripT = 2.6; src.poise = src.poiseMax || 30;
+    floater(src.pos, 'PARRIED', '#ffd166', (src.height || 2) + 0.3, true); burst(P.pos.clone().setY(1.3).addScaledVector(_sv.set(dx / l, 0, dz / l), 0.7), 0xffd166, 26, 4);
+    Sound.sfx('shield'); P.combatT = 6; return 0;
+  }
+  const A = ATTACKS[G.D.cls] || ATTACKS.vanguard, cost = Math.max(8, amt * 1.1);
+  P.st -= cost; P.stT = SOUL.delay; P.combatT = 6;
+  if (P.st < 0) {   // guard broken: staggered, and the rest of the blow gets through
+    P.st = 0; P.block = false; P.staggerT = 1.0; P.actHint = 'guard'; P.atk = 0.3;
+    floater(P.pos, 'GUARD BROKEN', '#ff9a3c', 2.5); Sound.sfx('error'); return amt * 0.6;
+  }
+  burst(P.pos.clone().setY(1.3).addScaledVector(_sv.set(dx / l, 0, dz / l), 0.6), 0x9fdcff, 10, 2.5); Sound.sfx('shield');
+  return amt * (1 - A.block);
+}
+// poise: a Remnant's hits taken before it staggers. Only your blows count (your companions just do damage).
+function poiseHit(e, n) {
+  if (!n || e.dragon || !e.alive) return;
+  if (e.poiseMax == null) initPoise(e);
+  e.poise -= n; e.poiseT = 3;
+  if (e.poise <= 0) {
+    e.poise = e.poiseMax; e.wind = 0; e.stagT = e.isBoss ? 1.6 : 1.3;
+    floater(e.pos, 'STAGGERED', '#ffd84a', e.height + 0.2); Sound.sfx('heavy');
+  }
+}
+function initPoise(e) {
+  e.poiseMax = e.isBoss ? 160 : e.type === 'drone' ? 22 : e.type === 'hollowed' ? 30 : 48;
+  e.poise = e.poiseMax; e.poiseT = 0; e.stagT = 0; e.ripT = 0; e.wind = 0;
+  e.windDur = e.isBoss ? 0.95 : e.type === 'drone' ? 0.75 : e.type === 'hollowed' ? 0.6 : 0.85;
+}
+// the red glint over a Remnant winding up a blow
+function windupFx(e, k) {
+  if (!e.glint) {
+    e.glint = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTex(), color: 0xff3b2a, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false }));
+    e.glint.renderOrder = 10; W.scene.add(e.glint);
+  }
+  const g = e.glint; g.visible = k > 0;
+  if (k > 0) { g.position.set(e.pos.x, (e.type === 'drone' ? 3.2 : e.height * 0.92), e.pos.z); const s = 0.35 + 0.9 * k + (k > 0.85 ? Math.sin(G.time * 60) * 0.25 : 0); g.scale.set(s, s, 1); g.material.opacity = 0.5 + 0.5 * k; }
+}
+
+// flasks
+function useFlask() {
+  const P = G.P, D = G.D; if (!P || P.dead) return;
+  if (busy(P) || P.rollT > 0) return;
+  if ((D.flasks | 0) <= 0) { msg('Your flasks are empty: rest at a Concord Beacon'); return; }
+  D.flasks--; P.flaskT = 1e-4; P.flaskDone = false; P.actHint = 'restore'; P.atk = 0.3; buildHotbarCounts();
+}
+function updateFlask(P, dt) {
+  if (!(P.flaskT > 0)) return;
+  P.flaskT += dt;
+  if (!P.flaskDone && P.flaskT > SOUL.flaskDur * 0.55) {
+    P.flaskDone = true; const h = Math.round(maxHp() * SOUL.flaskHeal); P.hp = Math.min(maxHp(), P.hp + h);
+    floater(P.pos, '+' + h, '#4dff9a', 2.4); burst(P.pos.clone().setY(1), 0x4dff9a, 24, 2); Sound.sfx('heal');
+  }
+  if (P.flaskT >= SOUL.flaskDur) P.flaskT = 0;
+}
+
+// lock-on
+function lockCandidates() {
+  const P = G.P, fwd = camForward();
+  return G.enemies.filter(e => e.alive && d2(P.pos, e.pos) < 26).map(e => {
+    const dx = e.pos.x - P.pos.x, dz = e.pos.z - P.pos.z, d = Math.hypot(dx, dz) || 1;
+    return { e, d, ang: Math.acos(clamp((dx * fwd.x + dz * fwd.z) / d, -1, 1)) };
+  }).filter(o => o.ang < 1.2 || o.d < 6).sort((a, b) => (a.ang * 8 + a.d) - (b.ang * 8 + b.d));
+}
+function toggleLock(cycle = true) {
+  const P = G.P; if (!P || P.dead) return;
+  const list = lockCandidates();
+  if (P.lock && (!cycle || list.length < 2)) { setLock(null); return; }
+  if (!list.length) { msg('No enemies nearby'); return; }
+  let next = list[0].e;
+  if (P.lock) { const i = list.findIndex(o => o.e === P.lock); next = list[(i + 1) % list.length].e; }
+  setLock(next);
+}
+function setLock(e) {
+  const P = G.P; P.lock = e; setTarget(e); Sound.sfx('click');
+  $('lockdot').classList.toggle('hidden', !e);
+}
+function updateLock(P, dt) {
+  const e = P.lock; if (!e) return;
+  if (!e.alive || d2(P.pos, e.pos) > 32 || P.dead) {   // it fell or got away: move on to the next one close by, or let go
+    const nx = e.alive ? null : G.enemies.filter(x => x.alive && d2(P.pos, x.pos) < 12).sort((a, b) => d2(P.pos, a.pos) - d2(P.pos, b.pos))[0];
+    setLock(nx || null); return;
+  }
+  const want = Math.atan2(-(e.pos.x - P.pos.x), -(e.pos.z - P.pos.z));
+  let dy = want - G.cam.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2;
+  G.cam.yaw += dy * Math.min(1, dt * 8); G.cam.pitch += (0.28 - G.cam.pitch) * Math.min(1, dt * 3);
+  const v = new V3(e.pos.x, (e.type === 'drone' ? 2.6 : e.height * 0.6), e.pos.z).project(W.cam), dot = $('lockdot');
+  if (v.z < 1) { dot.style.transform = `translate(${(v.x * 0.5 + 0.5) * innerWidth}px, ${(-v.y * 0.5 + 0.5) * innerHeight}px)`; dot.style.opacity = 1; } else dot.style.opacity = 0;
+}
+
+// Concord Beacons: rest to refill your flasks and your health, and that is where you return when you fall
+const BEACONS = [];
+function buildBeacons() {
+  const spots = [['concordia', 'Concordia Plaza', CONC.x + 9, CONC.z + 14], ...TRAMS.filter(t => ['plaza', 'ashen', 'echo', 'crater', 'rail', 'tenements', 'reservoir'].includes(t.id)).map(t => [t.id, t.name, t.pos.x + 5, t.pos.z - 4])];
+  const stone = new THREE.MeshStandardMaterial({ color: 0x4a4640, roughness: 0.9 }), metal = new THREE.MeshStandardMaterial({ color: 0x2c3138, metalness: 0.6, roughness: 0.4 });
+  for (const [id, name, x0, z0] of spots) {
+    let x = x0, z = z0;
+    for (let i = 0; i < 16 && pointBlocked(x, z, 1.4); i++) { const a = i * 2.4; x = x0 + Math.cos(a) * (1 + i * 0.6); z = z0 + Math.sin(a) * (1 + i * 0.6); }
+    const g = new THREE.Group(); g.position.set(x, 0, z);
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.1, 0.35, 8), stone); base.position.y = 0.17; g.add(base);
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 1.5, 6), metal); post.position.y = 1.05; g.add(post);
+    const cage = new THREE.Mesh(new THREE.OctahedronGeometry(0.42, 0), new THREE.MeshStandardMaterial({ color: 0x2c3138, metalness: 0.7, roughness: 0.35, wireframe: true })); cage.position.y = 2.05; g.add(cage);
+    const flame = new THREE.Mesh(GEO.oct, glowMat(0x3ee6ff, 3.2)); flame.scale.set(0.2, 0.32, 0.2); flame.position.y = 2.05; g.add(flame);
+    for (const s of [-1, 1]) { const fin = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.9, 0.3), metal); fin.position.set(0.24 * s, 1.2, 0); fin.rotation.z = -0.25 * s; g.add(fin); }
+    W.scene.add(g); addCollider(x, z, 1.4, 1.4, 2.4);
+    const b = { kind: 'beacon', id: 'beacon:' + id, bid: id, name: `Concord Beacon · ${name}`, pos: new V3(x, 0, z), group: g, flame, cage };
+    BEACONS.push(b); G.props.push(b);
+  }
+}
+function updateBeacons(dt) {
+  for (const b of BEACONS) { b.flame.scale.y = 0.32 + Math.sin(G.time * 7 + b.pos.x) * 0.05; b.flame.rotation.y += dt * 2; b.cage.rotation.y -= dt * 0.5; }
+}
+function beaconPos(id) { const b = BEACONS.find(x => x.bid === id) || BEACONS[0]; return b ? b.pos.clone().add(new V3(0, 0, 2.2)) : SPAWN.clone(); }
+function restAtBeacon(b) {
   const P = G.P, D = G.D;
-  if (P.medT > 0) { msg('Medkit not ready'); return; }
-  if (D.medkits <= 0) { msg('No medkits — visit Ilse Varn'); return; }
-  D.medkits--; P.medT = 15; const h = Math.round(maxHp() * 0.5); P.hp = Math.min(maxHp(), P.hp + h);
-  floater(P.pos, '+' + h, '#4dff9a', 2.4); burst(P.pos.clone().setY(1), 0x4dff9a, 24, 2); Sound.sfx('heal'); buildHotbarCounts();
+  D.rest = b.bid; D.flasks = flaskMax(); P.hp = maxHp(); P.en = maxEn(); P.st = maxSt(); buildHotbarCounts();
+  // as at a bonfire, the Remnants you've cut down rise again
+  for (const e of G.enemies) if (!e.alive && !e.temp && !e.dragon && !e.isBoss && !e.removed) { e.deadT = e.respawn + 1; }
+  banner('BEACON KINDLED', b.name.split(' · ')[1].toUpperCase(), 'FLASKS REFILLED · YOU WILL RETURN HERE', 'lv');
+  ringFx(b.pos, 0x3ee6ff, 4, 0.9); burst(b.pos.clone().setY(2), 0x3ee6ff, 40, 3); Sound.sfx('heal'); saveGame();
+}
+
+// credits dropped where you fell
+let dropMarker = null;
+function refreshDrop() {
+  const D = G.D;
+  if (dropMarker) { W.scene.remove(dropMarker); dropMarker = null; }
+  if (!D.drop) return;
+  const g = new THREE.Group(); g.position.set(D.drop.x, 0, D.drop.z);
+  const pool = new THREE.Mesh(fxGeo.disc, new THREE.MeshBasicMaterial({ color: 0x4dff9a, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false }));
+  pool.rotation.x = -Math.PI / 2; pool.position.y = 0.06; pool.scale.setScalar(0.9); g.add(pool);
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.3, 6, 8, 1, true), new THREE.MeshBasicMaterial({ color: 0x4dff9a, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+  beam.position.y = 3; g.add(beam);
+  const gem = new THREE.Mesh(GEO.oct, glowMat(0x4dff9a, 3)); gem.scale.setScalar(0.22); gem.position.y = 1.1; g.add(gem); g.userData.gem = gem;
+  W.scene.add(g); dropMarker = g;
+}
+function updateDrop(P, dt) {
+  const D = G.D; if (!D.drop || !dropMarker) return;
+  dropMarker.userData.gem.rotation.y += dt * 2; dropMarker.userData.gem.position.y = 1.1 + Math.sin(G.time * 3) * 0.15;
+  if (!P.dead && Math.hypot(P.pos.x - D.drop.x, P.pos.z - D.drop.z) < 1.8) {
+    D.credits += D.drop.cr; banner('CREDITS RECOVERED', `⬡ ${fmtNum(D.drop.cr)}`, '', 'lv'); addChat('loot', null, `You recover ${fmtNum(D.drop.cr)} credits.`); Sound.sfx('coin');
+    burst(P.pos.clone().setY(1), 0x4dff9a, 30, 3); D.drop = null; refreshDrop(); saveGame();
+  }
 }
 
 // ---------------------------------------------------------------- fx
@@ -4047,7 +4313,7 @@ function resetMotion(P) {
 function energyHex() { return new THREE.Color(G.D.visor).getHex(); }
 function playerJump() {
   const P = G.P; if (!P || P.dead || G.ui || G.mode !== 'world') return;
-  P.jumpHeld = true;
+  P.jumpHeld = true; if (busy(P)) return;
   const grounded = P.pos.y <= (P.gy || 0) + 0.001 && P.vy <= 0.001;
   if (grounded) {
     if (P.slideT >= 0 || P.qHeld) return bulletJump(P);
@@ -4060,6 +4326,7 @@ function playerJump() {
   }
 }
 function bulletJump(P) {
+  if (!spendSt(SOUL.bjump)) return;
   const d = inputDir() || camForward();
   P.vel.copy(d).multiplyScalar(MV.bjH); P.vy = MV.bjV; P.airCap = MV.bjH; P.bjT = 1e-4; P.bjUsed = true; P.slideT = -1; P.landT = 0; P.airJumps = 1; P.glideT = 0;
   P.yaw = Math.atan2(d.x, d.z); P.group.rotation.y = P.yaw;
@@ -4074,6 +4341,8 @@ function playerCrouch(down) {
   const sp = P.vel.length();
   if (sp > 6) { P.slideT = 0; P.landT = 0; P.vel.multiplyScalar((Math.max(sp, MV.sprint) + MV.slideBoost) / sp); Sound.sfx('slide'); }
   else {
+    if (P.atkS && P.atkS.hit) P.atkS = null;   // a roll can cut the end of a swing short
+    if (busy(P) || !spendSt(SOUL.roll)) return;
     const d = inputDir() || new V3(Math.sin(P.yaw), 0, Math.cos(P.yaw));
     P.rollT = 1e-4; P.rollDir.copy(d); P.yaw = Math.atan2(d.x, d.z); P.landT = 0; Sound.sfx('roll');
   }
@@ -4089,7 +4358,8 @@ function landPlayer(P) {
 }
 function updateMotion(P, dt) {
   const d = inputDir(), hv = P.vel;
-  const sprint = keys.ShiftLeft || keys.ShiftRight || joy.mag > 0.92;
+  const sprint = (keys.ShiftLeft || keys.ShiftRight || joy.mag > 0.92) && P.st > 0 && !P.block && !busy(P) && !P.lock;
+  const slow = P.staggerT > 0 ? 0 : P.atkS ? 0.15 : P.flaskT > 0 ? 0.35 : P.block ? 0.45 : P.lock ? 0.75 : 1;   // committed to a move, or guarding
   P.gy = homeGround(P.pos.x, P.pos.y, P.pos.z);   // 0, or the top of a block you built
   const grounded = P.pos.y <= P.gy + 0.001 && P.vy <= 0;
   if (P.flipT > 0 && (P.flipT += dt) >= MOVE_DUR.flip) P.flipT = 0;
@@ -4111,7 +4381,8 @@ function updateMotion(P, dt) {
     if ((P.dustT -= dt) <= 0) { P.dustT = 0.07; burst(P.pos.clone().setY(0.08), 0xc9a160, 3, 1.4); }
   } else if (grounded) {
     const locked = P.landT > 0 && P.landHard && P.landT < MOVE_DUR.landHard * 0.55; // hero landings plant you for a beat
-    const want = d && !locked ? d.clone().multiplyScalar(sprint ? MV.sprint : MV.run) : new V3();
+    const want = d && !locked ? d.clone().multiplyScalar((sprint ? MV.sprint : MV.run) * slow) : new V3();
+    if (sprint && d && hv.length() > MV.run) { P.st -= SOUL.sprint * dt; P.stT = Math.max(P.stT, 0.3); }
     const diff = want.sub(hv), step = (d && !locked ? MV.accel : MV.brake) * dt, dl = diff.length();
     if (dl <= step) hv.add(diff); else hv.addScaledVector(diff, step / dl);
   } else if (d) { // in the air: keep the momentum, steer a little
@@ -4130,9 +4401,10 @@ function updateMotion(P, dt) {
   resolveCollision(P.pos, P.radius); homePush(P);
   // facing: along the motion for moves, toward the input otherwise
   const hsp = hv.length();
-  if (P.rollT > 0 || P.slideT >= 0 || P.bjT > 0 || (airborne && hsp > 2)) { if (hsp > 0.5) P.yaw = Math.atan2(hv.x, hv.z); }
+  if (P.atkS || P.flaskT > 0 || P.staggerT > 0) { /* facing set by the move */ }
+  else if (P.rollT > 0 || P.slideT >= 0 || P.bjT > 0 || (airborne && hsp > 2)) { if (hsp > 0.5) P.yaw = Math.atan2(hv.x, hv.z); }
+  else if (P.lock && P.lock.alive) faceTo(P, P.lock.pos);   // locked on: face it, and strafe
   else if (d && hsp > 0.3) P.yaw = Math.atan2(d.x, d.z);
-  else if (P.target && P.target.alive && P.autoOn) faceTo(P, P.target.pos);
   P.move = clamp(hsp / MV.run, 0, 1); if (d) P.danceT = 0;
 }
 function updatePlayer(dt) {
@@ -4144,6 +4416,14 @@ function updatePlayer(dt) {
   if (P.shieldT > 0) { P.shieldT -= dt; if (P.shieldT <= 0) P.shield = 0; }
   if (P.dead) { P.group.position.copy(P.pos).setY(0.3); if (P.rig.isSoldier) animSoldier(P.rig, P, dt, G.time); return; }
   P.en = Math.min(maxEn(), P.en + 9 * dt);
+  // stamina: back after a moment's rest (slowly while guarding)
+  P.stT -= dt; if (P.stT <= 0 && !P.atkS && P.rollT <= 0) P.st = Math.min(maxSt(), P.st + SOUL.regen * (P.block ? 0.35 : 1) * dt);
+  P.blockT += dt; P.staggerT = Math.max(0, P.staggerT - dt); P.invulnT = Math.max(0, P.invulnT - dt);
+  if (P.block && (busy(P) || P.rollT > 0)) P.block = false;
+  if (!P.block && blockHeld() && !busy(P) && P.rollT <= 0) setBlock(true);
+  if (mouse.down === 0 && !mouse.dragged && !mouse.heavy && !G.build && performance.now() - mouse.t0 > 330) { mouse.heavy = true; startAttack('heavy'); }   // held: a heavy attack
+  if (tbAtk.down && !tbAtk.heavy && performance.now() - tbAtk.t0 > 330) { tbAtk.heavy = true; startAttack('heavy'); }
+  updateAttack(P, dt); updateFlask(P, dt); updateLock(P, dt); updateDrop(P, dt);
   if (D.aleT > 0) D.aleT = Math.max(0, D.aleT - dt);
   if (P.combatT <= 0) P.hp = Math.min(maxHp(), P.hp + maxHp() * 0.035 * dt);
 
@@ -4151,16 +4431,6 @@ function updatePlayer(dt) {
   updateMotion(P, dt);
   resolveCollision(P.pos, P.radius); homePush(P);
 
-  // auto-attack
-  const t = P.target;
-  if (P.autoOn && t && t.alive && t.kind === 'enemy') {
-    P.autoT -= dt;
-    if (P.autoT <= 0 && d2(P.pos, t.pos) - t.radius <= c.range) {
-      P.autoT = 2.0; P.combatT = 6;
-      if (c.range > 5) { projectile(P.pos.clone().setY(P.pos.y + 1.4), t, c.hex, 0.1, 30, () => hitTarget(t, 7)); Sound.sfx('drone'); P.actHint = 'cast'; P.atk = 0.3; }
-      else { hitTarget(t, 7); P.atk = 0.3; Sound.sfx('slash'); }
-    }
-  }
   P.atk = Math.max(0, P.atk - dt); P.danceT = Math.max(0, P.danceT - dt);
   P.group.position.copy(P.pos); turnTo(P.group, P.yaw + (P.danceT > 0 ? G.time * 6 : 0), dt, P.danceT > 0 ? 50 : 14);
   P.combat = P.combatT > 0;
@@ -4188,13 +4458,15 @@ function updateEnemies(dt) {
   for (const e of G.enemies) {
     if (e.dragon) { updateDragon(e, dt); continue; }   // they never move: src/dragons.js
     e.anim += dt;
+    if (e.poiseMax == null) initPoise(e);
     if (!e.alive) {
+      if (e.glint) e.glint.visible = false;
       e.deadT += dt;
       if (e.deadT < 2) { e.group.position.y = -e.deadT * (e.type === 'drone' ? 1.3 : 0.8); e.group.rotation.z = Math.min(1.4, e.deadT * 2) * (e.type === 'drone' ? 1 : 0.6); }
       else e.group.visible = false;
-      if (e.temp && e.deadT > 2.2) { W.scene.remove(e.group); e.plate.remove(); e.removed = true; continue; }
+      if (e.temp && e.deadT > 2.2) { W.scene.remove(e.group); if (e.glint) W.scene.remove(e.glint); e.plate.remove(); e.removed = true; continue; }
       if (!e.temp && e.deadT > e.respawn) {
-        e.alive = true; e.hp = e.maxHp; e.pos.copy(e.spawn); e.state = 'idle'; e.tagged = false; e.yours = false; e.phase = 0; e.group.visible = true; e.group.rotation.z = 0; e.group.position.y = 0;
+        e.alive = true; e.hp = e.maxHp; e.pos.copy(e.spawn); e.state = 'idle'; e.tagged = false; e.yours = false; e.phase = 0; e.group.visible = true; e.group.rotation.z = 0; e.group.rotation.x = 0; e.group.position.y = 0; initPoise(e);
         burst(e.pos.clone().setY(1), 0xff2b4a, 20, 2);
       }
       continue;
@@ -4204,6 +4476,15 @@ function updateEnemies(dt) {
     e.dots = e.dots.filter(d => d.t > 0);
     if (!e.alive) continue;
 
+    // poise comes back once it hasn't been hit for a while; a stagger holds it in place (and a parried one open to a riposte)
+    if ((e.poiseT -= dt) <= 0) e.poise = e.poiseMax;
+    e.ripT = Math.max(0, e.ripT - dt);
+    if (e.stagT > 0) {
+      e.stagT -= dt; e.move = 0; e.wind = 0; windupFx(e, 0);
+      e.group.position.set(e.pos.x, 0, e.pos.z); e.group.rotation.x = -0.28 * Math.min(1, e.stagT * 3) + Math.sin(G.time * 18) * 0.03;
+      if (e.stagT <= 0) e.group.rotation.x = 0;
+      continue;
+    }
     const leash = e.isBoss ? 40 : 44;
     const pSafe = ZONES[zoneAt(P.pos.x, P.pos.z)].safe;
     if (e.state === 'idle') {
@@ -4217,17 +4498,30 @@ function updateEnemies(dt) {
       else {
         const reach = e.atkR + (t.radius || 0.5);
         const inRange = d2(e.pos, t.pos) <= reach;
-        if (!inRange) moveToward(e, t.pos, e.speed, dt, reach * 0.85);
-        else { e.move = Math.max(0, e.move - dt * 5); faceTo(e, t.pos); }
-        e.atkT -= dt;
-        if (inRange && e.atkT <= 0) {
-          e.atkT = e.atkCd; e.atk = 0.3;
-          if (e.type === 'drone') { projectile(e.pos.clone().setY(2.6), t, 0xff2b4a, 0.16, 18, () => damage(t, e.dmg * rand(.9, 1.1), e), e); if (t === P) Sound.sfx('drone'); }
-          else { damage(t, e.dmg * rand(.9, 1.1), e); }
+        if (e.wind > 0) {   // winding up a blow: it turns to follow you, but slowly, so you can roll round it
+          e.move = Math.max(0, e.move - dt * 6);
+          const want = Math.atan2(t.pos.x - e.pos.x, t.pos.z - e.pos.z); let dy = want - e.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2;
+          e.yaw += clamp(dy, -1.6 * dt, 1.6 * dt);
+          e.wind -= dt; windupFx(e, 1 - e.wind / e.windDur);
+          if (e.wind <= 0) {   // the blow
+            windupFx(e, 0); e.atkT = e.atkCd; e.atk = 0.3;
+            if (e.type === 'drone') { projectile(e.pos.clone().setY(2.6), t, 0xff2b4a, 0.16, 18, () => damage(t, e.dmg * rand(.9, 1.1), e, { proj: true }), e); if (t === P) Sound.sfx('drone'); }
+            else {
+              const dx = t.pos.x - e.pos.x, dz = t.pos.z - e.pos.z, dd = Math.hypot(dx, dz) || 1, front = (Math.sin(e.yaw) * dx + Math.cos(e.yaw) * dz) / dd;
+              if (dd <= reach * 1.25 && front > 0.35) damage(t, e.dmg * rand(.9, 1.1), e, { melee: true });
+              else if (t === P && dd < reach * 2.5) floater(e.pos, 'MISS', '#9fdcff', e.height);
+            }
+          }
+        } else {
+          if (!inRange) moveToward(e, t.pos, e.speed, dt, reach * 0.85);
+          else { e.move = Math.max(0, e.move - dt * 5); faceTo(e, t.pos); }
+          e.atkT -= dt;
+          if (inRange && e.atkT <= 0) { e.wind = e.windDur; if (t === P && e.type !== 'drone') Sound.sfx('drone'); }   // the tell
         }
         if (e.isBoss) bossLogic(e, dt);
       }
     } else if (e.state === 'return') {
+      e.wind = 0; windupFx(e, 0);
       e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.25 * dt); e.dots = []; e.tagged = false; e.yours = false;
       if (moveToward(e, e.spawn, e.speed * 1.6, dt, 0.5)) { e.state = 'idle'; e.hp = e.maxHp; if (e.isBoss) { e.phase = 0; $('bossbar').classList.add('hidden'); Sound.playMusic('world'); } }
     }
@@ -4238,9 +4532,9 @@ function updateEnemies(dt) {
     e.group.position.set(e.pos.x, 0, e.pos.z);
     turnTo(e.group, e.yaw, dt, 8);
     e.atk = Math.max(0, (e.atk || 0) - dt);
-    if (e.type === 'hollowed') { animHumanoid(e.rig, e.move * 0.8, e.anim * 0.8, e.atk); e.rig.head.rotation.z = Math.sin(e.anim * 1.3) * 0.15; }
+    if (e.type === 'hollowed') { animHumanoid(e.rig, e.move * 0.8, e.anim * 0.8, e.atk); e.rig.head.rotation.z = Math.sin(e.anim * 1.3) * 0.15; if (e.wind > 0) { const k = 1 - e.wind / e.windDur; e.rig.arms[0].rotation.x = e.rig.arms[1].rotation.x = -2.6 * k; } }
     else if (e.type === 'drone') { e.rig.body.position.y = 2.6 + Math.sin(e.anim * 2) * 0.25; e.rig.ring.rotation.z += dt * 2; e.rig.shell.rotation.y -= dt; e.rig.body.rotation.x = e.move * 0.25; }
-    else { e.rig.orbit.rotation.y += dt * 0.8; e.rig.body.position.y = Math.sin(e.anim) * 0.2; const k = e.atk > 0 ? Math.sin((1 - e.atk / 0.3) * Math.PI) : 0; e.rig.arms[1].rotation.x = -1.6 * k; e.rig.arms[0].rotation.x = Math.sin(e.anim * 0.7) * 0.1; e.rig.core.rotation.y += dt; }
+    else { e.rig.orbit.rotation.y += dt * 0.8; e.rig.body.position.y = Math.sin(e.anim) * 0.2; const k = e.atk > 0 ? Math.sin((1 - e.atk / 0.3) * Math.PI) : e.wind > 0 ? -0.6 * (1 - e.wind / e.windDur) : 0; e.rig.arms[1].rotation.x = -1.6 * k; e.rig.arms[0].rotation.x = Math.sin(e.anim * 0.7) * 0.1; e.rig.core.rotation.y += dt; }
   }
   G.enemies = G.enemies.filter(e => !e.removed);
 }
@@ -4251,7 +4545,7 @@ function bossLogic(e, dt) {
     e.slamT = rand(7, 10); const at = e.target.pos.clone();
     telegraph(at, 6, 1.8, () => {
       Sound.sfx('boom'); ringFx(at, 0xff2b4a, 7, 0.5); burst(at.clone().setY(0.5), 0xff2b4a, 50, 6);
-      if (G.P.alive && d2(G.P.pos, at) < 6) damage(G.P, 46, e);
+      if (G.P.alive && d2(G.P.pos, at) < 6) damage(G.P, 46, e, { aoe: true });
       for (const b of G.bots) if (b.alive && d2(b.pos, at) < 6) damage(b, 46, e);
     });
   }
@@ -4424,7 +4718,7 @@ function updateCamera(dt) {
 }
 
 function updateWorld(dt) {
-  updatePlayer(dt); updateGather(dt); updateNodes(dt); updateBuild(); updateEnemies(dt); updateBots(dt); croxianLogic(dt); updateCityLife(dt); updateProjectiles(dt); updateFx(dt); updateShards(dt); updateAmbient(dt); updateCamera(dt);
+  updatePlayer(dt); updateGather(dt); updateNodes(dt); updateBuild(); updateEnemies(dt); updateBots(dt); croxianLogic(dt); updateCityLife(dt); updateProjectiles(dt); updateFx(dt); updateShards(dt); updateBeacons(dt); updateAmbient(dt); updateCamera(dt);
   // target ring
   const t = G.P.target;
   if (t && t.alive) { W.targetRing.visible = true; W.targetRing.position.set(t.pos.x, 0.1, t.pos.z); W.targetRing.scale.setScalar(t.radius * 1.3); W.targetRing.rotation.z += dt; } else W.targetRing.visible = false;
@@ -4479,7 +4773,7 @@ function openVendor() {
 function renderVendor() {
   const D = G.D;
   const items = [
-    { name: 'Concord Medkit', desc: 'Restores 50% health. Press 5 to use.', cost: 25, buy: () => { D.medkits++; buildHotbarCounts(); } },
+    ...(flaskMax() < 8 ? [{ name: `Flask Charge · ${flaskMax() + 1} flasks`, desc: 'One more Concord Flask, refilled whenever you rest at a Concord Beacon.', cost: 150 * (flaskMax() - 2), buy: () => { D.flaskMax = flaskMax() + 1; D.flasks = (D.flasks | 0) + 1; buildHotbarCounts(); } }] : []),
     { name: `Weapon Tuning · Rank ${D.wpn + 1}`, desc: '+10% damage with all attacks.', cost: 120 * (D.wpn + 1), buy: () => { D.wpn++; } },
   ];
   const pl = playerPL(), nx = ARMOUR[pl + 1];
@@ -4493,13 +4787,13 @@ function renderVendor() {
     btn.onclick = () => { if (D.credits < it.cost || (it.req && D.level < it.req)) return; D.credits -= it.cost; it.buy(); Sound.sfx('coin'); addChat('loot', null, `Purchased: ${it.name}`); renderVendor(); saveGame(); };
     row.appendChild(btn); box.appendChild(row);
   }
-  $('vendor-wallet').textContent = `YOUR CREDITS: ⬡ ${fmtNum(D.credits)} · MEDKITS: ${D.medkits} · ARMOUR: ${ARMOUR[playerPL()].name.toUpperCase()} (◆${playerPL()})`;
+  $('vendor-wallet').textContent = `YOUR CREDITS: ⬡ ${fmtNum(D.credits)} · FLASKS: ${D.flasks | 0}/${flaskMax()} · ARMOUR: ${ARMOUR[playerPL()].name.toUpperCase()} (◆${playerPL()})`;
 }
 function nearestInteract() {
   const P = G.P; let best = null, bd = 5;
   for (const n of G.npcs) { const d = d2(P.pos, n.pos); if (d < bd) { bd = d; best = n; } }
   for (const b of G.bots) if (b.ally && b.alive) { const d = d2(P.pos, b.pos); if (d < (b.party ? 2.6 : 4) && d < bd && !(b.party && best)) { bd = d; best = b; } }   // companions at your heel don't crowd out the NPCs
-  for (const p of G.props) { const d = d2(P.pos, p.pos); if (d < (p.kind === 'tram' || p.kind === 'ferry' ? 3.5 : p.kind === 'node' ? 3.3 : 2.2) && d < bd) { bd = d; best = p; } }
+  for (const p of G.props) { const d = d2(P.pos, p.pos); if (d < (p.kind === 'tram' || p.kind === 'ferry' ? 3.5 : p.kind === 'node' ? 3.3 : p.kind === 'beacon' ? 3.0 : 2.2) && d < bd) { bd = d; best = p; } }
   for (const s of G.shards) { if (!s.active) continue; const d = d2(P.pos, s.pos); if (d < 3 && d < bd) { bd = d; best = s; } }
   return best;
 }
@@ -4516,6 +4810,7 @@ function interact(ent = nearestInteract()) {
   else if (ent.id === 'darius') talkDarius(ent);
   else if (ent.id === 'josiah') talkJosiah(ent);
   else if (ent.resident) talkResident(ent);
+  else if (ent.kind === 'beacon') restAtBeacon(ent);
   else if (ent.kind === 'tram') openTram(ent.tram);
   else if (ent.kind === 'ferry') openFerry(ent.side);
   else if (ent.kind === 'node') startGather(ent);
@@ -4529,7 +4824,7 @@ function interact(ent = nearestInteract()) {
 function updateInteract() {
   const n = nearestInteract(), pr = $('prompt');
   if (n && !G.ui && !G.P.dead) {
-    const label = n.kind === 'shard' ? 'Recover Beacon Shard' : n.id === 'mascar' ? 'Speak with Governor Mascar' : n.id === 'zuri' ? 'Talk to Zuri Adeyemi' : n.id === 'plaque' ? 'Read the memorial plaque' : n.id === 'orion' ? 'Speak with Orion Mascar' : n.id === 'malia' ? 'Speak with Malia Mascar' : n.id === 'nico' ? 'Speak with Nico Brown' : n.id === 'james' ? 'Speak with James Brown' : n.id === 'darius' ? 'Speak with Darius Ancin' : n.id === 'josiah' ? 'Speak with Josiah Williams II' : n.resident ? `Speak with ${n.name}` : n.kind === 'tram' ? 'Ride the Concord tram' : n.kind === 'ferry' ? 'Read the ferry timetable' : n.kind === 'node' ? `${n.N.verb} ${n.name}${n.down > 0 ? ' (depleted)' : skillLv(n.N.skill) < n.N.level ? ` · needs ${SKILLS[n.N.skill].name} ${n.N.level}` : ''}` : 'Trade with Ilse Varn';
+    const label = n.kind === 'beacon' ? 'Rest at the Concord Beacon' : n.kind === 'shard' ? 'Recover Beacon Shard' : n.id === 'mascar' ? 'Speak with Governor Mascar' : n.id === 'zuri' ? 'Talk to Zuri Adeyemi' : n.id === 'plaque' ? 'Read the memorial plaque' : n.id === 'orion' ? 'Speak with Orion Mascar' : n.id === 'malia' ? 'Speak with Malia Mascar' : n.id === 'nico' ? 'Speak with Nico Brown' : n.id === 'james' ? 'Speak with James Brown' : n.id === 'darius' ? 'Speak with Darius Ancin' : n.id === 'josiah' ? 'Speak with Josiah Williams II' : n.resident ? `Speak with ${n.name}` : n.kind === 'tram' ? 'Ride the Concord tram' : n.kind === 'ferry' ? 'Read the ferry timetable' : n.kind === 'node' ? `${n.N.verb} ${n.name}${n.down > 0 ? ' (depleted)' : skillLv(n.N.skill) < n.N.level ? ` · needs ${SKILLS[n.N.skill].name} ${n.N.level}` : ''}` : 'Trade with Ilse Varn';
     pr.innerHTML = `<b>${TOUCH ? '▶' : '[E]'}</b> ${label}`; pr.classList.remove('hidden');
   } else pr.classList.add('hidden');
 }
@@ -4543,7 +4838,7 @@ function setW(id, pct) { const v = (clamp(pct, 0, 1) * 100).toFixed(1) + '%'; if
 function buildHotbar() {
   const hb = $('hotbar'); hb.innerHTML = '';
   const c = CL();
-  const defs = [...c.abil, { id: 'med', name: 'Concord Medkit', icon: '✚', cost: 0, cd: 15, desc: 'Restore 50% of your health. Buy more from Ilse Varn.' }];
+  const defs = [...c.abil, { id: 'flask', name: 'Concord Flask', icon: '⚱', cost: 0, cd: 0, desc: `Drink to restore ${Math.round(SOUL.flaskHeal * 100)}% of your health. Refilled when you rest at a Concord Beacon.` }];
   defs.forEach((ab, i) => {
     const s = document.createElement('div'); s.className = 'slot';
     s.innerHTML = `<span class="k">${i + 1}</span>${ab.icon}<span class="c"></span><div class="cd" style="height:0"></div><div class="cdt"></div>`;
@@ -4554,26 +4849,26 @@ function buildHotbar() {
   });
   buildHotbarCounts();
 }
-function buildHotbarCounts() { const s = $('hotbar').children[4]; if (s) s.querySelector('.c').textContent = G.D.medkits; }
+function buildHotbarCounts() { const s = $('hotbar').children[CL().abil.length]; if (s) s.querySelector('.c').textContent = `${G.D.flasks | 0}/${flaskMax()}`; }
 function updateHUD() {
   const P = G.P, D = G.D, c = CL();
   setT('p-name', D.name); setT('p-lvl', `LV ${D.level} · ◆${playerPL()}`); setT('p-title', `${D.title.toUpperCase()} · ${c.name}`);
   const mh = maxHp(); setW('p-hp', P.hp / mh); setT('p-hpt', `${Math.ceil(P.hp)} / ${mh}`); setW('p-sh', P.shield / mh);
-  setW('p-en', P.en / maxEn()); setT('p-ent', `${Math.floor(P.en)} / ${maxEn()}`);
+  setW('p-en', P.en / maxEn()); setT('p-ent', `${Math.floor(P.en)} / ${maxEn()}`); setW('p-st', Math.max(0, P.st) / maxSt());
   const buffs = []; if (P.shield > 0) buffs.push(`⛨ ${P.shield}`); if (P.critNext) buffs.push('◐ CRIT'); if (P.combatT > 0) buffs.push('⚔ COMBAT'); if (ZONES[G.zone]?.safe) buffs.push('✦ SANCTUARY'); if (D.aleT > 0) buffs.push(`◈ ALE ${fmtTime(D.aleT)}`);
   const bh = buffs.map(b => `<span class="buff">${b}</span>`).join(''); if (_cache.get('buffs') !== bh) { _cache.set('buffs', bh); $('p-buffs').innerHTML = bh; }
   const nx = xpNext(D.level); setW('xp-fill', D.xp / nx); setT('xp-text', D.level >= 30 ? 'MAX LEVEL' : `LEVEL ${D.level} · ${fmtNum(D.xp)} / ${fmtNum(nx)} XP`);
   setT('wallet', `⬡ ${fmtNum(D.credits)} CR`);
   // hotbar cooldowns
   const slots = $('hotbar').children; const defs = c.abil;
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i <= defs.length; i++) {
     const s = slots[i]; if (!s) continue; let cd, max, cost = 0;
-    if (i < 4) { const ab = defs[i], ca = P.cds[ab.id] || 0; if (ca >= P.gcd) { cd = ca; max = ab.cd || 1; } else { cd = P.gcd; max = c.gcd; } cost = ab.cost; }
-    else { cd = P.medT; max = 15; }
+    if (i < defs.length) { const ab = defs[i], ca = P.cds[ab.id] || 0; if (ca >= P.gcd) { cd = ca; max = ab.cd || 1; } else { cd = P.gcd; max = c.gcd; } cost = ab.cost; }
+    else { cd = P.flaskT > 0 ? SOUL.flaskDur - P.flaskT : 0; max = SOUL.flaskDur; }
     const h = cd > 0 ? (cd / max * 100).toFixed(0) + '%' : '0';
     if (s._h !== h) { s._h = h; s.children[2].style.height = h; }
     const tx = cd > 1 ? Math.ceil(cd) : ''; if (s._t !== tx) { s._t = tx; s.children[3].textContent = tx; }
-    const noen = P.en < cost || (i === 4 && D.medkits <= 0); if (s._n !== noen) { s._n = noen; s.classList.toggle('noen', noen); }
+    const noen = P.en < cost || (i === defs.length && (D.flasks | 0) <= 0); if (s._n !== noen) { s._n = noen; s.classList.toggle('noen', noen); }
   }
   updateTargetFrame(); updateParty();
   if (G.boss && !$('bossbar').classList.contains('hidden')) setW('boss-hp', G.boss.hp / G.boss.maxHp);
@@ -5011,12 +5306,16 @@ function togglePause() {
 // =====================================================================
 //  INPUT
 // =====================================================================
-const mouse = { down: -1, sx: 0, sy: 0, lx: 0, ly: 0, dragged: false, both: false, btns: 0 };
+const mouse = { down: -1, sx: 0, sy: 0, lx: 0, ly: 0, dragged: false, both: false, btns: 0, t0: 0, heavy: false };
+const tbAtk = { down: false, heavy: false, t0: 0 }, tbBlock = { down: false };
+// guarding: the right mouse button (on its own; both buttons together still run you forward), or the BLOCK button
+const blockHeld = () => (G.mode === 'world' && !G.build && !G.ui && ((mouse.btns & 3) === 2)) || tbBlock.down;
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 canvas.addEventListener('mousedown', e => {
   Sound.init();
   mouse.down = e.button; mouse.btns = e.buttons; mouse.sx = mouse.lx = e.clientX; mouse.sy = mouse.ly = e.clientY; mouse.dragged = false;
-  mouse.both = (e.buttons & 3) === 3;
+  mouse.both = (e.buttons & 3) === 3; mouse.t0 = performance.now(); mouse.heavy = false;
+  if (e.button === 1 && G.mode === 'world') { e.preventDefault(); if (G.P && G.P.lock) setLock(null); else toggleLock(false); }
   if (G.mode === 'menu') menu.drag = true;
   if (document.activeElement === $('chat-input')) $('chat-input').blur();
 });
@@ -5037,11 +5336,20 @@ window.addEventListener('mousemove', e => {
 window.addEventListener('mouseup', e => {
   if (G.mode === 'menu') { menu.drag = false; mouse.down = -1; return; }
   if (G.mode === 'world' && e.target === canvas && !mouse.dragged && G.build && (mouse.down === 0 || mouse.down === 2)) buildAction(mouse.down === 2 || HOME.remove);
-  else if (G.mode === 'world' && e.target === canvas && !mouse.dragged && mouse.down === 0) pick3D(e.clientX, e.clientY);
-  mouse.down = -1; mouse.both = false;
+  else if (G.mode === 'world' && e.target === canvas && !mouse.dragged && mouse.down === 0 && !mouse.heavy) clickWorld(e.clientX, e.clientY);
+  mouse.down = -1; mouse.both = false; mouse.btns = e.buttons; if (!blockHeld()) setBlock(false);
 });
 canvas.addEventListener('wheel', e => { if (G.mode === 'world') G.cam.dist = clamp(G.cam.dist + Math.sign(e.deltaY) * 0.8, 2.4, 18); }, { passive: true });
 const ray = new THREE.Raycaster();
+// a left click in the world: talk to someone close by, otherwise swing (a light attack)
+function clickWorld(x, y) {
+  if (G.build || G.ui) return pick3D(x, y);
+  ray.setFromCamera(new THREE.Vector2(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1), W.cam);
+  const hit = ray.intersectObjects([...G.bots, ...G.npcs].map(e => e.hitbox).filter(Boolean), false)[0];
+  const ent = hit && hit.object.userData.ent;
+  if (ent && (ent.kind === 'npc' || (ent.ally && ent.alive)) && d2(G.P.pos, ent.pos) < 6) { interact(ent); Sound.sfx('click'); return; }
+  startAttack('light');
+}
 function pick3D(x, y) {
   if (G.build) { HOME.tap = [x, y]; updateBuild(); buildAction(HOME.remove); return; }   // building: a tap places (or removes) a block
   ray.setFromCamera(new THREE.Vector2(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1), W.cam);
@@ -5070,11 +5378,12 @@ window.addEventListener('keydown', e => {
   switch (e.code) {
     case 'Enter': e.preventDefault(); chat.focus(); break;
     case 'Slash': e.preventDefault(); chat.focus(); chat.value = '/'; break;
-    case 'Escape': if (G.build) toggleBuild(false); else if (G.ui) closeAllUI(); else if (G.P.target) setTarget(null); else togglePause(); break;
-    case 'Tab': e.preventDefault(); cycleTarget(); break;
+    case 'Escape': if (G.build) toggleBuild(false); else if (G.ui) closeAllUI(); else if (G.P.lock) setLock(null); else if (G.P.target) setTarget(null); else togglePause(); break;
+    case 'Tab': e.preventDefault(); toggleLock(); break;
+    case 'KeyZ': if (G.P.lock) setLock(null); break;
     case 'Digit1': case 'Digit2': case 'Digit3': case 'Digit4': case 'Digit5': case 'Digit6': case 'Digit7': case 'Digit8': {
       const k = +e.code.slice(5);
-      if (G.build) { HOME.sel = k; HOME.remove = false; renderBuildBar(); } else if (k <= 5) useAbility(k - 1);
+      if (G.build) { HOME.sel = k; HOME.remove = false; renderBuildBar(); } else if (k <= CL().abil.length + 1) useAbility(k - 1);
       break;
     }
     case 'KeyI': if (G.ui === 'satchel' && G.satTab === 'inv') closeAllUI(); else openSatchel('inv'); break;
@@ -5093,7 +5402,7 @@ window.addEventListener('keyup', e => {
   if (G.P && e.code === 'Space') G.P.jumpHeld = false;
   if (G.P && e.code === 'KeyQ') playerCrouch(false);
 });
-window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; if (G.P) { G.P.jumpHeld = false; G.P.qHeld = false; } });
+window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; mouse.btns = 0; mouse.down = -1; tbBlock.down = false; tbAtk.down = false; if (G.P) { G.P.jumpHeld = false; G.P.qHeld = false; setBlock(false); } });
 
 // ---------------------------------------------------------------- touch
 // Left thumb: virtual joystick. Anywhere else on the scene: drag to turn the
@@ -5164,7 +5473,14 @@ for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) {
   $('tb-jump').addEventListener(ev, () => { if (G.P) G.P.jumpHeld = false; });
   $('tb-slide').addEventListener(ev, () => playerCrouch(false));
 }
-tap('tb-target', () => cycleTarget());
+tap('tb-target', () => toggleLock());
+// ATTACK: tap for a light attack, hold for a heavy one; BLOCK: hold to guard
+tap('tb-attack', () => { tbAtk.down = true; tbAtk.heavy = false; tbAtk.t0 = performance.now(); });
+tap('tb-block', () => { tbBlock.down = true; });
+for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) {
+  $('tb-attack').addEventListener(ev, () => { if (tbAtk.down && !tbAtk.heavy && ev === 'pointerup') startAttack('light'); tbAtk.down = false; });
+  $('tb-block').addEventListener(ev, () => { tbBlock.down = false; setBlock(false); });
+}
 tap('tb-menu', () => { if (G.ui && G.ui !== 'pause') closeAllUI(); else togglePause(); });
 tap('tb-sheet', () => { if (G.ui === 'sheet') closeAllUI(); else openSheet(); });
 tap('tb-map', () => toggleMap());
