@@ -3402,7 +3402,7 @@ function restoreParty() {
   const want = new Set(G.D.party || []);
   if (want.has('orion') && want.has('malia')) want.delete('malia');   // saves from before only one Mascar could come along
   for (const b of G.bots) if (b.ally) {
-    const was = b.party; b.party = want.has(b.id);
+    const was = b.party; b.party = want.has(b.id) && !b.noParty;
     if (b.party && b.alive) {
       b.state = 'escort'; b.target = null; b.path = []; b.resume = null; b.talkT = 0;
       const o = partyOffset(b); b.pos.set(G.P.pos.x + o.x, 0, G.P.pos.z + o.z); resolveCollision(b.pos, 0.4); b.group.position.copy(b.pos);
@@ -3662,7 +3662,7 @@ function reviveBot(b) {
 function allyDialog(b, who, text, extra) {
   b.talkT = 12;
   dialog(ALIGNMENTS[b.id] ? `${who} · ${ALIGNMENTS[b.id]}` : who, b.name.toUpperCase(), `LV ${b.level} · ${b.alive ? (b.party ? 'FIGHTING AT YOUR SIDE' : (ZONE_IN[zoneAt(b.pos.x, b.pos.z)] || '').toUpperCase()) : 'FALLEN'}`, text, '', [
-    ...extra, partyOpt(b, (x, t) => allyDialog(x, who, t, extra)),
+    ...extra, ...(b.noParty ? [] : [partyOpt(b, (x, t) => allyDialog(x, who, t, extra))]),   // (some allies won't join a party)
     { label: 'FAREWELL', fn: () => { b.talkT = 1.5; closeAllUI(); } },
   ]);
 }

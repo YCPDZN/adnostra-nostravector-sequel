@@ -58,7 +58,7 @@ export const CODEX = [
     'Darius Ancin was President of the Human Federation of Sol.',
     'In 2125, with Thomas Hawthorne\'s Terra Imperia holding Earth, he led the Federation from exile on Janira I, in the Janira Proxima system. He fought them from there until he took Earth back.',
     'Two years later the Catharsis came, and Darius helped the Wanderer bring down Lord Zark.',
-    'Then he left office. He says he found himself afterwards, doing the thing he had always loved most: public service. Now he walks Ad-Nostra as its Patroller, and hunts the Remnants as far out as the Scorched Veld. He will fight beside any Ascendant who asks.'
+    'Then he left office. He says he found himself afterwards, doing the thing he had always loved most: public service. Now he walks Ad-Nostra as its Patroller, and hunts the Remnants as far out as the Scorched Veld. He will come to any Ascendant\'s aid, but he walks with no one: the whole city is his beat.'
   ]},
   { title: 'The Outer Wards', tag: 'THE CITY', body: [
     'Ad-Nostra did not stop at the old rampart. The city grew outward in every direction until a new wall had to be raised nearly twice as far out, and the districts in between were never properly reclaimed.',
@@ -531,19 +531,14 @@ export const DARIUS_LINES = {
   greet: [
     'Darius Ancin, Patroller of Ad-Nostra.\n\nIf you\'re looking for the President, he retired. I walk the streets now. Is everything all right out there?',
     'Ascendant. Anything I can do for you? That\'s the whole job, and I like it better than any job I\'ve had.',
+    'I can\'t come along with you, I\'m afraid; the whole city is my beat. But if the Remnants come for you anywhere near me, I\'ll be there.',
     'Keep to the lit roads after dark, and tell me if you see trouble. I\'d rather hear about it early.',
   ],
   president: 'I was President of the Human Federation of Sol. Long years of it.\n\nYou spend that time in rooms, deciding things for people you\'ll never meet. It mattered, and I\'d do it again. But I never felt as useful in all of it as I do on an ordinary afternoon here, helping someone find their way home.',
   janira: 'Twelve years ago, Thomas Hawthorne\'s Terra Imperia held Earth, and I governed from exile. Janira I, in the Janira Proxima system: a long way to sit from home.\n\nWe fought them from there for as long as it took, and then we took Earth back.\n\nI don\'t miss the fighting. I do miss the people who stood with us on Janira.',
   catharsis: 'Two years after we reclaimed Earth, the Catharsis came, with Lord Zark at its head.\n\nI helped the Wanderer bring him down. Helped. I want that word on the record. The Wanderer carried that war, and never asked for anything for it.',
   service: 'People ask why a former President walks a beat.\n\nWhen I left office I had a lot of time to think, and I found that what I\'d loved all along was never the power. It was the service. So now I serve, a street at a time.\n\nI\'ve never been happier, if I\'m honest.',
-  join: 'Gladly. Lead the way.\n\nI\'ll watch your back. If I go down, I\'ll get up again in Concordia Plaza and come and find you.',
-  part: 'Understood.\n\nI\'ll be on my rounds, from the plaza out to the Veld. Call if you need me.',
-  full: 'You\'ve a full company already. Make room and I\'ll come.',
-  family: 'You\'ve a full company already. Make room and I\'ll come.',
-  rejoin: 'Still with you.',
-  joinSay: ['With you.', 'Patrol\'s on.', 'Lead on, Ascendant.'],
-  partSay: ['Back to my rounds.', 'Stay safe out there.'],
+  // (no join/part lines: he can't be a companion; see noParty in darius.js)
   fallen: ['Officer down...', 'I\'ll be back on the beat...'],
   back: ['Back on my feet. On my way.', 'Back on patrol. Coming to you.'],
 };
