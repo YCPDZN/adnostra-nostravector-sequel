@@ -29,14 +29,16 @@ It also plays on phones and tablets: host the folder anywhere static (or open it
 ## Controls
 | Key | Action |
 |---|---|
-| W A S D | Move (Shift to sprint) |
+| W A S D | Move (Shift to sprint; costs stamina) |
 | Space | Jump; again in the air for a flip; hold on the way down to aim-glide |
-| Q | Slide when moving fast (hold), dodge roll when slow |
+| Q | Slide when moving fast (hold), dodge roll when slow (costs stamina; you can't be hit for most of the roll) |
 | Q + Space | Bullet jump (slide, then jump) |
 | Mouse drag / wheel | Turn the camera / zoom (right-drag also turns your character). The camera sits close, framed on your character over the right shoulder; scroll out for a wider view |
-| Click, Tab | Pick a target / cycle targets |
-| 1–4 | Class abilities |
-| 5 | Concord Medkit |
+| Left click | Light attack (click again during the swing to chain); hold for a heavy attack. Click someone close by to talk to them |
+| Right mouse (hold) | Block. Raise it just as a blow lands to **parry**, then light-attack the staggered Remnant for a **riposte** |
+| Tab | Lock on to the enemy in front of you; Tab again to switch. Middle mouse or Z to let go |
+| 1–2 | Class abilities |
+| 3 | Drink a Concord Flask |
 | E | Talk / interact / pick up shards |
 | Enter | Chat (`/help`, `/who`, `/party`, `/dismiss`, `/dance`, `/salute`, `/played`, `/loc`) |
 | C | Character sheet |
@@ -49,9 +51,11 @@ It also plays on phones and tablets: host the folder anywhere static (or open it
 | Left joystick | Move (push to the rim to sprint) |
 | Drag the scene / pinch | Turn the camera / zoom |
 | Tap a character | Target (tap an NPC up close to talk) |
-| Hotbar | Abilities and medkit |
+| ⚔ ATTACK | Tap for a light attack, hold for a heavy one |
+| ⛨ BLOCK | Hold to block (parry by blocking just as a blow lands) |
+| Hotbar | Abilities and Concord Flask |
 | Gold prompt | Talk / interact / pick up shards |
-| ◎ / ⤵ / ▲ | Cycle target / slide or roll / jump (hold to glide) |
+| ◎ LOCK / ⤵ ROLL / ▲ JUMP | Lock on (again to switch) / roll or slide / jump (hold to glide) |
 | ✉ ☰ ⌖ ⚒ ❚❚ | Chat / character sheet / map / satchel, skills and crafting / menu |
 | Gold prompt at a rock, tree or wreck | Gather |
 | Tap an item in the satchel | Read what it is |
@@ -59,6 +63,17 @@ It also plays on phones and tablets: host the folder anywhere static (or open it
 | While building: block bar, REMOVE, DONE | Pick a block, switch to removing, stop building |
 
 The game fits phones in either orientation. While you build, the block bar takes the hotbar's place; on short landscape screens the satchel shows ten slots per row and the map puts its legend beside the chart.
+
+## Combat
+Fights play like Dark Souls:
+- **Stamina** (the gold bar under your energy) pays for attacks, dodge rolls, sprinting, bullet jumps and blocked blows, and comes back once you stop for a moment (slowly while you guard). Run out mid-fight and you can't swing or roll.
+- **Light and heavy attacks** are committed: once you swing you're slowed until the blow lands and the swing finishes, though a roll can cut the end of it short. Vanguards cut with the blade, Shades stab (their heavy is a spin that hits all round), Arcwrights fire bolts (their heavy is the Overcharge Lance).
+- **Block** soaks most of a blow for stamina; run out of stamina and your guard breaks. **Parry** by raising your block just as a melee blow lands: the Remnant staggers, open to a **riposte** (over three times the damage). Strike one that's turned away for a **backstab**. Bosses and dragons can't be parried.
+- **Lock-on** (Tab) keeps the camera on an enemy and has you face it and strafe; when it falls, the lock moves to the next one close by.
+- **Remnants telegraph** every blow: a red glint grows over them as they wind up (Hollowed raise their arms). They track you slowly while they wind up, so roll through or round the blow. Their swings can miss. Enough of your hits break a Remnant's **poise** and stagger it.
+- **Concord Flasks** heal 45% of your health (it takes a moment to drink). You carry three; Ilse Varn sells more charges, up to eight. They refill only when you **rest at a Concord Beacon**: there's one in Concordia Plaza and one by the tram stop at the edge of every hostile district. Resting also refills your health, sets the beacon as where you return when you fall, and, as at a bonfire, raises the Remnants you've cut down.
+- **When you die** you rise at the last beacon you rested at.
+- Each class keeps two abilities alongside its weapon: Vanguard **Bulwark Slam** and **Judgement**, Arcwright **Chain Surge** and **Restore Field**, Shade **Bleed Mark** and **Blink**.
 
 ## Movement
 Every Ascendant, you and the simulated players alike, wears the same rigged soldier armour and moves like a Warframe:
@@ -132,7 +147,7 @@ Power levels run outward from Concordia Plaza: the Dry Reservoir beside it is wh
 - **M** (or ⌖ on touch) opens the map of Ad Nostra: an adventurer's map as the Concord would draw it in 2137. The ground is painted like an old map (every building outlined in stone, the glass towers rimmed in cyan, the streets, the districts in their own ground, the sea with lit waves, the rampart with its gold light strip), laid on a holographic survey slate with a lettered grid, lit corner brackets, a compass ring, hexagonal beacons for the trams, the ferry, the Salt Lantern, the market and the lighthouse, and the title on a lit plate. It also shows the streets, the sea, districts coloured by danger for your power level, tram stops, the ferry, the Mascars, your companions, your objective and you. Click (or tap) the map to zoom in on the old city.
 
 ### Places
-- **Concordia Plaza** stands on the waterfront at the head of the harbour, between the two ferry piers. It is where you start and where you come back to when you fall. Governor Mascar stands on his dais beneath the Statue of the Unmaking, looking out over the water, and Quartermaster Ilse Varn sells medkits and armour beside him. Everyone lives here now: Orion and Malia, your Residents and the other Ascendants stroll the plaza between hunts, walk out along the streets to the districts they hunt, come back here, and get back up here when they fall. The whole city is a sanctuary now; on the map it is washed in blue.
+- **Concordia Plaza** stands on the waterfront at the head of the harbour, between the two ferry piers. It is where you start, and its Concord Beacon is where you come back to when you fall (until you rest at another). Governor Mascar stands on his dais beneath the Statue of the Unmaking, looking out over the water, and Quartermaster Ilse Varn sells flask charges, weapon tuning and armour beside him. Everyone lives here now: Orion and Malia, your Residents and the other Ascendants stroll the plaza between hunts, walk out along the streets to the districts they hunt, come back here, and get back up here when they fall. The whole city is a sanctuary now; on the map it is washed in blue.
 - **Ad Nostra: Frontier** is the old plaza in the middle of the city, marked by a lit sign. It is not a sanctuary: it is the way out to the Scorched Veld, the Echo Plains and the Crater, the deadliest ground in the city. Its tram stop is on your network from the start.
 - **Scorched Veld** (east of the Frontier, power level 6, lv 17–21) holds the Hollowed.
 - **Tuldran's Roost** (far west, power level 8) and **Taiman's Dune** (far east, power level 8) are the lairs of two dragons sworn to the Catharsis Remnants, out past the new wards near the rampart. Each lair's door is beside a ward tram stop (Kopje Heights for the Roost, Sunrise Ward for the Dune), with a Concord warning pylon at the edge.
@@ -193,9 +208,9 @@ On touch, the ⚒ button opens the satchel.
 **Your Homestead** is a 32 × 32 m plot in the Dhow Quarter, by the sea, with its own tram stop (and a ⌂ on the map). Press **H** there to build, Minecraft-style: click to place the block you have selected (1–8 or the build bar), right-click to take one back into your satchel; on touch, tap to place and switch the bar to REMOVE to take blocks back. You can build 16 blocks high, walk on what you build, climb it by jumping, and walls stop you. Your house is saved with your character.
 
 ## Classes
-- **Vanguard**: plate-armoured defender with heavy blade strikes, a ground slam and a barrier.
-- **Arcwright**: ranged channeler with arc bolts, chain lightning, a self-heal and the Overcharge Lance.
-- **Shade**: melee striker with bleeds, Blink (the next hit is always a critical) and Eclipse Flurry.
+- **Vanguard**: plate-armoured defender with blade cuts and an overhead cleave, the best guard (blocks 85%), a ground slam and Judgement.
+- **Arcwright**: ranged channeler: arc bolts and the Overcharge Lance as light and heavy attacks, chain lightning and a self-heal.
+- **Shade**: quick dagger stabs and a spinning heavy, the strongest backstabs, bleeds, and Blink (step behind the target; the next hit is always a critical).
 
 ## Quest line, from the Governor
 1. The Turned
@@ -257,6 +272,7 @@ npm run build
 - [x] James Brown: rigged with his scythe (two-handed, left hand kept on the shaft by IK), power level 3, roaming, hunting and able to fight at your side
 - [x] Darius Ancin: rigged, power level 6, roaming and hunting out to the Scorched Veld; comes to your aid but can't be a companion
 - [x] Josiah Williams II: rigged with his own rifle, power level 3, roaming, hunting and able to fight at your side; rifles for Josiah and Darius (aim, recoil, left hand on the foregrip, ranged bolts)
+- [x] Dark Souls combat: stamina, committed light/heavy attacks, block/parry/riposte and backstabs, lock-on, telegraphed Remnant attacks with poise and stagger, Concord Flasks refilled at Concord Beacons (where you respawn), two abilities per class
 - [x] Fixed the full-screen flicker on desktop and mobile: zero-length normals in the soldier model shaded as NaN and bloom spread them over the frame; the normals are repaired on load and the bloom bright-pass now rejects bad pixels
 - [ ] Bigger city, phase 2: the Frontier beyond the rampart, with power level 7–9 districts and bosses
 - [x] Character registry with multiple Ascendants, and Residents: retired characters who live in the city as allies

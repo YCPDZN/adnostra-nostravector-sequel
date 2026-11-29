@@ -153,6 +153,10 @@ input[type=checkbox]{accent-color:var(--cyan);width:18px;height:18px}
 .hp i{background:linear-gradient(90deg,#1f9e6a,#4dff9a)}
 .hp .sh{background:rgba(160,230,255,.55)}
 .en i{background:linear-gradient(90deg,#1a6fa3,var(--cyan))}
+.bar2.st{height:6px;margin-top:5px}.st i{background:linear-gradient(90deg,#8a7a2a,#ffd84a)}
+#lockdot{position:absolute;left:-9px;top:-9px;width:18px;height:18px;border-radius:50%;border:2px solid #ffd166;box-shadow:0 0 10px #ffd166;pointer-events:none;z-index:5}
+#lockdot::after{content:'';position:absolute;left:5px;top:5px;width:4px;height:4px;border-radius:50%;background:#ffd166}
+#death h2.died{color:#c8102e;font-size:46px;letter-spacing:.35em;text-shadow:0 0 24px rgba(200,16,46,.6)}
 .ehp i{background:linear-gradient(90deg,#8a1023,var(--crimson))}
 #t-bar.ally i{background:linear-gradient(90deg,#1f9e6a,#4dff9a)}
 #party{position:absolute;left:18px;top:150px;width:230px;display:flex;flex-direction:column;gap:6px}
@@ -302,7 +306,8 @@ canvas#scene{touch-action:none}
 .tb small{font-size:8px;letter-spacing:.2em;color:var(--dim);margin-top:4px;text-shadow:none}
 .tb:active{background:rgba(62,230,255,.28);border-color:var(--cyan)}
 .tb.sm{width:44px;height:44px;font-size:15px;border-radius:8px}
-#tbtns{position:absolute;right:calc(18px + var(--sr));bottom:calc(104px + var(--sb));display:flex;gap:14px}
+#tbtns{position:absolute;right:calc(18px + var(--sr));bottom:calc(104px + var(--sb));display:grid;grid-template-columns:62px 62px 84px;grid-template-rows:62px 62px;gap:12px 14px;align-items:center}
+#tb-attack{grid-column:3;grid-row:1/span 2;width:84px;height:84px;font-size:30px;color:#ffd166;border-color:rgba(255,209,102,.5)}
 #tmenu{position:absolute;top:calc(12px + var(--st));right:calc(150px + var(--sr));display:flex;gap:8px}
 .touch #keys{display:none}
 .touch #hotbar{left:auto;right:calc(12px + var(--sr));bottom:calc(18px + var(--sb));transform:none;padding:6px}
@@ -583,12 +588,14 @@ canvas#scene{touch-action:none}
   <div id="vignette"></div>
   <div id="plates"></div>
   <div id="floaters"></div>
+  <div id="lockdot" class="hidden"></div>
 
   <div id="pframe" class="frame panel cut">
     <div class="fn"><span id="p-name">—</span><em id="p-lvl">LV 1</em></div>
     <div class="ft" id="p-title">ASCENDANT</div>
     <div class="bar2 hp"><i class="sh" id="p-sh" style="width:0"></i><i id="p-hp"></i><span id="p-hpt"></span></div>
     <div class="bar2 en"><i id="p-en"></i><span id="p-ent"></span></div>
+    <div class="bar2 st"><i id="p-st"></i></div>
     <div class="buffs" id="p-buffs"></div>
   </div>
 
@@ -629,8 +636,10 @@ canvas#scene{touch-action:none}
   <div id="touch">
     <div id="joy" class="pe"><div id="joy-knob"></div></div>
     <div id="tbtns" class="pe">
-      <button id="tb-target" class="tb" aria-label="Next target">◎<small>TARGET</small></button>
-      <button id="tb-slide" class="tb" aria-label="Slide or roll">⤵<small>SLIDE</small></button>
+      <button id="tb-target" class="tb" aria-label="Lock on">◎<small>LOCK</small></button>
+      <button id="tb-block" class="tb" aria-label="Block (hold)">⛨<small>BLOCK</small></button>
+      <button id="tb-attack" class="tb" aria-label="Attack (tap light, hold heavy)">⚔<small>ATTACK</small></button>
+      <button id="tb-slide" class="tb" aria-label="Roll or slide">⤵<small>ROLL</small></button>
       <button id="tb-jump" class="tb" aria-label="Jump">▲<small>JUMP</small></button>
     </div>
     <div id="tmenu" class="pe">
@@ -695,9 +704,9 @@ canvas#scene{touch-action:none}
   </div>
 
   <div id="death" class="panel cut hidden">
-    <h2>YOU HAVE FALLEN</h2>
-    <p>The Concord medics will carry you back to Concordia Plaza.</p>
-    <button class="btn" id="respawn">RESPAWN AT CONCORDIA PLAZA</button>
+    <h2 class="died">YOU DIED</h2>
+    <p id="death-sub">The Concord medics will carry you back to the beacon.</p>
+    <button class="btn" id="respawn">RISE AT THE BEACON</button>
   </div>
 </div>
 
@@ -706,6 +715,6 @@ canvas#scene{touch-action:none}
 <div id="err" class="panel hidden"></div>
 <div id="fps" class="hidden"></div>
 
-<script src="game.js?v=0.3.9"></script>
+<script src="game.js?v=0.4.0"></script>
 </body>
 </html>
