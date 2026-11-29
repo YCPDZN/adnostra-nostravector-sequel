@@ -10,8 +10,10 @@
 //   2125  Orion Brown is born. Orion Mascar and the Wanderer kill a lion while Nico is in labour, and she names the
 //         boy after Orion and after Orion's Belt
 //   2125  Croxian serves in Terra Imperia under Thomas Hawthorne; breaks away with the help of a wanderer
+//   2125  Darius Ancin, President of the Human Federation of Sol, fights Terra Imperia from exile on Janira I
+//         (in the Janira Proxima system), then reclaims Earth
 //   2127  The Catharsis under Lord Zark invades the Milky Way. On Carax, in Sagittarius A*,
-//         Croxian and the Wanderer defeat Lord Zark and the Catharsis-turned Thomas Hawthorne
+//         Croxian and the Wanderer defeat Lord Zark and the Catharsis-turned Thomas Hawthorne; Darius Ancin helps the Wanderer
 //   2137  The game — Croxian Mascar is Governor of Ad-Nostra, on the African savannah
 
 // Alignments: shown in the Codex, in the dialogue header and on the target frame.
@@ -51,6 +53,12 @@ export const CODEX = [
     'Thomas Hawthorne raised him from the dead, and for a time James stood with Terra Imperia. He has since renounced every one of those old affiliations.',
     'He is no relation to Nico Brown, nor to Daniel Brown, whatever the regulars at the Salt Lantern would like to believe.',
     'He carries the title Pontifex Maximus, and a great scythe edged in crimson. He walks the city and hunts the Remnants in the Dry Reservoir, the Ashfall Tenements and the Sunken Rail Yards, and he stops at nothing to protect Ad-Nostra from those who would harm it. He will fight beside any Ascendant who asks.'
+  ]},
+  { title: 'Darius Ancin', tag: 'PATROLLER OF AD-NOSTRA', body: [
+    'Darius Ancin was President of the Human Federation of Sol.',
+    'In 2125, with Thomas Hawthorne\'s Terra Imperia holding Earth, he led the Federation from exile on Janira I, in the Janira Proxima system. He fought them from there until he took Earth back.',
+    'Two years later the Catharsis came, and Darius helped the Wanderer bring down Lord Zark.',
+    'Then he left office. He says he found himself afterwards, doing the thing he had always loved most: public service. Now he walks Ad-Nostra as its Patroller, and hunts the Remnants as far out as the Scorched Veld. He will come to any Ascendant\'s aid, but he walks with no one: the whole city is his beat.'
   ]},
   { title: 'The Outer Wards', tag: 'THE CITY', body: [
     'Ad-Nostra did not stop at the old rampart. The city grew outward in every direction until a new wall had to be raised nearly twice as far out, and the districts in between were never properly reclaimed.',
@@ -331,6 +339,8 @@ export const WORLD_CHAT = [
   'did you know nico brown is from the year 2000? like actually from it',
   'no, james brown is NOT related to nico. or daniel. please stop asking him',
   'the pontifex just took three hollowed off me with one swing of that scythe',
+  'darius ancin just helped me carry crates at the harbour. the former PRESIDENT. on patrol',
+  'patroller ancin cleared the echo plains road before i even got there',
   'LFG crater remnant, need 2 more',
   'anyone know where the beacon shards spawn? crater right?',
   'first round at the Salt Lantern is on me tonight',
@@ -366,6 +376,7 @@ export const ZONE_CHAT = [
 export const CANTINA_CHAT = [
   'nico\'s at the plaque again. nobody bother her',
   'the pontifex is standing by the door again. watching it like it owes him money',
+  'the patroller has taken the other side of the door. nobody is starting anything tonight',
   'zuri another round please',
   'that\'s the spot. right there. where orion fought daniel brown',
   'who keeps playing that song',
@@ -511,4 +522,23 @@ export const JAMES_LINES = {
   partSay: ['Keep the city safe.', 'Watch yourself out there.'],
   fallen: ['Not the first time I\'ve died...', 'Back to the plaza. Again...'],
   back: ['On my feet. Coming to you.', 'Death and I are old acquaintances. On my way back.'],
+};
+
+// Darius Ancin: Patroller of Ad-Nostra. Former President of the Human Federation of Sol. In 2125 he fought Thomas Hawthorne's
+// Terra Imperia from exile on Janira I (Janira Proxima) and reclaimed Earth; in 2127 he helped the Wanderer defeat Lord Zark's
+// Catharsis. After leaving office he found what he loves: public service.
+export const DARIUS_LINES = {
+  greet: [
+    'Darius Ancin, Patroller of Ad-Nostra.\n\nIf you\'re looking for the President, he retired. I walk the streets now. Is everything all right out there?',
+    'Ascendant. Anything I can do for you? That\'s the whole job, and I like it better than any job I\'ve had.',
+    'I can\'t come along with you, I\'m afraid; the whole city is my beat. But if the Remnants come for you anywhere near me, I\'ll be there.',
+    'Keep to the lit roads after dark, and tell me if you see trouble. I\'d rather hear about it early.',
+  ],
+  president: 'I was President of the Human Federation of Sol. Long years of it.\n\nYou spend that time in rooms, deciding things for people you\'ll never meet. It mattered, and I\'d do it again. But I never felt as useful in all of it as I do on an ordinary afternoon here, helping someone find their way home.',
+  janira: 'Twelve years ago, Thomas Hawthorne\'s Terra Imperia held Earth, and I governed from exile. Janira I, in the Janira Proxima system: a long way to sit from home.\n\nWe fought them from there for as long as it took, and then we took Earth back.\n\nI don\'t miss the fighting. I do miss the people who stood with us on Janira.',
+  catharsis: 'Two years after we reclaimed Earth, the Catharsis came, with Lord Zark at its head.\n\nI helped the Wanderer bring him down. Helped. I want that word on the record. The Wanderer carried that war, and never asked for anything for it.',
+  service: 'People ask why a former President walks a beat.\n\nWhen I left office I had a lot of time to think, and I found that what I\'d loved all along was never the power. It was the service. So now I serve, a street at a time.\n\nI\'ve never been happier, if I\'m honest.',
+  // (no join/part lines: he can't be a companion; see noParty in darius.js)
+  fallen: ['Officer down...', 'I\'ll be back on the beat...'],
+  back: ['Back on my feet. On my way.', 'Back on patrol. Coming to you.'],
 };
