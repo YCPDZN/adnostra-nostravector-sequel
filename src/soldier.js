@@ -17,6 +17,7 @@ export const MOVE_DUR = { flip: 0.5, bj: 0.62, roll: 0.5, landHard: 0.55, landSo
 // malia:   Malia Mascar, the Governor's wife, who strolls the plaza and the Salt Lantern. Her left hand rests on her hip.
 // nico:    Nico Brown, who walks between the Salt Lantern and the Lantern Market (see nico.js).
 // darius:  Darius Ancin, Patroller of Ad-Nostra (see darius.js).
+// josiah:  Josiah Williams II (see josiah.js). His rifle is part of his mesh, rigid in his right fist (ownWeapon).
 // james:   James Brown, Pontifex Maximus (see james.js). His scythe is part of his mesh, rigid in his right fist; his left
 //          fist is kept on the shaft by a small two-bone IK (grip: where it holds the shaft, in the right hand's frame).
 const MODELS = {
@@ -26,6 +27,7 @@ const MODELS = {
   nico: { script: 'assets/nico.js', global: 'NICO_GLB_B64', mesh: 'nico', lod: 'nico_lod', energyGlow: false, proto: null, lodGeo: null },
   james: { script: 'assets/james.js', global: 'JAMES_GLB_B64', mesh: 'james', lod: 'james_lod', energyGlow: false, proto: null, lodGeo: null, grip: true },
   darius: { script: 'assets/darius.js', global: 'DARIUS_GLB_B64', mesh: 'darius', lod: 'darius_lod', energyGlow: false, proto: null, lodGeo: null },
+  josiah: { script: 'assets/josiah.js', global: 'JOSIAH_GLB_B64', mesh: 'josiah', lod: 'josiah_lod', energyGlow: false, proto: null, lodGeo: null, ownWeapon: true },
 };
 export const soldierReady = (model = 'soldier') => !!MODELS[model].proto;
 
@@ -92,6 +94,7 @@ export const loadMalia = () => loadRigged('malia');
 export const loadNico = () => loadRigged('nico');
 export const loadJames = () => loadRigged('james');
 export const loadDarius = () => loadRigged('darius');
+export const loadJosiah = () => loadRigged('josiah');
 
 // ---------------------------------------------------------------- channels
 const BONES = ['hips', 'spine', 'chest', 'neck', 'head', 'clavL', 'uarmL', 'farmL', 'handL', 'thighL', 'shinL', 'footL', 'clavR', 'uarmR', 'farmR', 'handR', 'thighR', 'shinR', 'footR'];
@@ -191,6 +194,11 @@ const ACT_SRC = {
     'farmR.x': [[0, -0.35], [0.28, -0.3], [0.5, -0.4], [0.68, -0.6], [1, -0.35]],
     'handR.x': [[0, 0.35], [0.28, 0.4], [0.5, 0.5], [0.68, 0.3], [1, 0.35]], 'handR.z': [[0, 0], [0.28, -1.6], [0.5, 0.4], [0.68, 0.6], [1, 0]],
     'hipsY': [[0, -0.1], [0.28, -0.16], [1, -0.1]] } },
+  // The rifle (weapon 'gun'): held at the shoulder, muzzle on the target, the left hand on the foregrip (IK). One shot,
+  // with the kick of the recoil through the arm and shoulders.
+  shoot: { dur: 0.32, ch: {
+    'uarmR.x': [[0, -1.3], [0.12, -1.48], [0.45, -1.32], [1, -1.3]], 'farmR.x': [[0, -0.3], [0.12, -0.42], [1, -0.3]],
+    'handR.x': [[0, 0], [0.12, -0.1], [1, 0]], 'chest.x': [[0, 0], [0.12, -0.07], [1, 0]], 'neck.x': [[0, 0], [0.12, 0.05], [1, 0]] } },
   harvest: { dur: 0.88, ch: { // the finisher: the scythe raised high, then the blade driven down in front of him with a dip of the hips
     'chest.y': [[0, 0.3], [0.4, 0.25], [0.62, 0.0], [1, 0.3]], 'chest.x': [[0, 0], [0.4, -0.15], [0.62, 0.2], [0.8, 0.2], [1, 0]],
     'spine.x': [[0, 0.15], [0.4, -0.2], [0.62, 0.5], [0.8, 0.5], [1, 0.15]],
@@ -219,7 +227,7 @@ function mirrorAct(src) {
 ACT_SRC.stabL = mirrorAct(ACT_SRC.stabR);
 const ACTS = {};
 for (const [name, a] of Object.entries(ACT_SRC)) ACTS[name] = { name, dur: a.dur, ch: Object.entries(a.ch).map(([k, keys]) => [CH[k], keys]) };
-const COMBOS = { blade: ['slashA', 'slashB', 'heavy'], greatsword: ['slashA', 'heavy', 'slashB', 'heavy'], daggers: ['stabR', 'stabL', 'stabR', 'spin'], staff: ['cast'], scythe: ['reapA', 'reapB', 'reapA', 'harvest'], none: ['slashA', 'slashB'] };
+const COMBOS = { blade: ['slashA', 'slashB', 'heavy'], greatsword: ['slashA', 'heavy', 'slashB', 'heavy'], daggers: ['stabR', 'stabL', 'stabR', 'spin'], staff: ['cast'], scythe: ['reapA', 'reapB', 'reapA', 'harvest'], gun: ['shoot'], none: ['slashA', 'slashB'] };
 const HINTS = { slam: 'slam', guard: 'guard', restore: 'heal', bolt: 'cast', chain: 'cast', lance: 'lance', judge: 'heavy', wave: 'wave', salute: 'salute', cast: 'cast', blink: 'spin' };
 
 // ---------------------------------------------------------------- weapons (on the hand bones)
@@ -271,6 +279,21 @@ function makeWeapon(kind, accent, mats) {
     box(0.012, 0.042, 0.56, STEEL, 0, 0.004, 0.39);
     box(0.016, 0.01, 0.56, GLOW, 0, -0.021, 0.39);
     const tip = box(0.012, 0.042, 0.09, STEEL, 0, 0.0, 0.69); tip.rotation.x = -0.45;
+  } else if (kind === 'gun') {
+    // Darius Ancin's rifle (Josiah Williams II carries his own, part of his model): gripped by its pistol grip and hanging
+    // muzzle-down along the forearm's line, as Josiah's does, so the same poses aim both. Barrel along -y, magazine to +z.
+    g.position.set(0, -0.09, 0.035);
+    const DARK = mats.dark(), FRAME = mats.armor(0x3a4048), STEEL = mats.armor(0x6d7682), GLOW = mats.glow(accent, 2.6);
+    box(0.035, 0.09, 0.05, DARK, 0, 0, 0);                     // pistol grip, in the fist
+    box(0.06, 0.34, 0.085, FRAME, 0, -0.12, 0.065);            // receiver
+    box(0.05, 0.16, 0.06, DARK, 0, 0.1, 0.055);                // stock, up along the forearm
+    box(0.04, 0.13, 0.05, STEEL, 0, -0.1, 0.13);               // magazine
+    box(0.05, 0.16, 0.07, DARK, 0, -0.33, 0.06);               // foregrip shroud
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.26, 8), STEEL); bar.position.set(0, -0.5, 0.06); bar.castShadow = true; g.add(bar);
+    box(0.008, 0.3, 0.012, GLOW, 0.032, -0.15, 0.065);         // a glowing line down each side
+    box(0.008, 0.3, 0.012, GLOW, -0.032, -0.15, 0.065);
+    box(0.03, 0.06, 0.03, FRAME, 0, -0.06, 0.02).position.z = 0.115;   // sight
+    g.userData.muzzle = new THREE.Vector3(0, -0.64, 0.06);
   } else if (kind === 'staff') {
     const st = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.026, 1.9, 8), mats.dark()); st.position.y = 0.25; st.castShadow = true; g.add(st);
     for (const y of [0.85, -0.55]) box(0.06, 0.08, 0.06, mats.armor(0x59626e), 0, y, 0);
@@ -294,14 +317,16 @@ export function makeSoldier({ model = 'soldier', energy = 0x3ee6ff, accent = 0x3
   const group = new THREE.Group(), pivot = new THREE.Group();
   pivot.position.y = 1.0; root.position.y = -1.0; pivot.rotation.order = 'XYZ';
   group.add(pivot); pivot.add(root);
-  const w = makeWeapon(weapon, accent, mats);
+  const w = MD.ownWeapon ? new THREE.Group() : makeWeapon(weapon, accent, mats);   // (some carry their own, in their mesh)
   if (weapon === 'daggers') { B.handR.add(w); const w2 = makeWeapon('daggers', accent, mats); B.handL.add(w2); }
   else if (weapon !== 'none') B.handR.add(w);
   if (w.userData.orb) group.userData.orb = w.userData.orb;
   const rig = {
     isSoldier: true, group, pivot, bones: BONES.map(n => B[n]), hipsRest: B.hips.position.y, weapon, mesh, hold: hold ? hold.map(n => BONES.indexOf(n)) : null,
     // two-handed grip: where the left wrist sits in the right hand's frame in the bind pose (both bones rest unrotated)
-    grip: MD.grip ? { at: (root.updateMatrixWorld(true), B.handR.worldToLocal(B.handL.getWorldPosition(new THREE.Vector3()))), w: 0, B } : null,
+    // a rifle: the left hand goes to the foregrip, only while aiming (in combat or firing)
+    grip: MD.grip ? { at: (root.updateMatrixWorld(true), B.handR.worldToLocal(B.handL.getWorldPosition(new THREE.Vector3()))), w: 0, B }
+      : weapon === 'gun' ? { at: new THREE.Vector3(0, -0.36, 0.07), w: 0, B, aim: true } : null,
     st: { lx: null, lz: 0, lyaw: 0, yawRate: 0, spd: 0, vy: 0, ly: 0, phase: Math.random() * TAU, seed: Math.random() * 100, air: 0, slide: 0, glide: 0, combat: 0,
       act: null, actT: 0, combo: 0, lastAtk: 0, C: new Float32Array(NCH), T: new Float32Array(NCH), Q: new Float32Array(NCH), flipWas: 0, bjWas: 0, rollWas: 0 },
     farBake: () => ({ key: model, body: MD.lodGeo, glow: null }),
@@ -331,6 +356,7 @@ function poseCombat(p, w, t, weapon) {
   S(p, 'spine.x', 0.15, w); S(p, 'chest.y', 0.3, w); S(p, 'neck.y', -0.3, w); S(p, 'hips.y', 0.1, w);
   S(p, 'hipsY', 0.012 * Math.sin(t * 5), w);
   if (weapon === 'staff') { R(p, 'uarmR', -0.6, 0, -0.1, w); R(p, 'farmR', -0.85, 0, 0, w); R(p, 'handR', 1.4, 0, 0, w); R(p, 'uarmL', -0.75, 0, 0.3, w); R(p, 'farmL', -1.3, 0, 0, w); }
+  else if (weapon === 'gun') { R(p, 'uarmR', -1.3, -0.3, 0.12, w); R(p, 'farmR', -0.3, 0, 0, w); S(p, 'neck.y', -0.15, w); } // shouldered, aimed at the target
   else if (weapon === 'scythe') { R(p, 'uarmR', -0.4, 0, -0.15, w); R(p, 'farmR', -0.35, 0, 0, w); R(p, 'handR', 0.35, 0, 0, w); S(p, 'hips.y', 0.0, w); } // blade tipped toward the enemy
   else { R(p, 'uarmR', -0.7, 0, -0.25, w); R(p, 'farmR', -1.3, 0, 0, w); R(p, 'uarmL', -0.5, 0, 0.3, w); R(p, 'farmL', -1.65, 0, 0, w); }
 }
@@ -516,7 +542,7 @@ export function animSoldier(r, e, dt, t, visible = true) {
   r.pivot.position.y = 1.0 + C[CH.pivDY];
   r.pivot.rotation.set(C[CH.pivX], C[CH.pivY], C[CH.pivZ]);
   if (r.grip) {   // keep the left fist on the shaft, except when he lets go (falls, dances, waves or salutes)
-    const off = dead || e.danceT > 0 || (st.act && LETGO.has(st.act.name));
+    const off = dead || e.danceT > 0 || (st.act && LETGO.has(st.act.name)) || (r.grip.aim && st.combat < 0.5 && !(st.act && st.act === ACTS.shoot));
     r.grip.w += ((off ? 0 : 1) - r.grip.w) * (1 - Math.exp(-dt * (off ? 10 : 6)));
     if (r.grip.w > 0.01) solveGrip(r, r.grip.w);
   }
