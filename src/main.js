@@ -4839,7 +4839,7 @@ function updateHUD() {
   const mh = maxHp(); setW('p-hp', P.hp / mh); setT('p-hpt', `${Math.ceil(P.hp)} / ${mh}`); setW('p-sh', P.shield / mh);
   setW('p-en', P.en / maxEn()); setT('p-ent', `${Math.floor(P.en)} / ${maxEn()}`); setW('p-st', Math.max(0, P.st) / maxSt());
   const buffs = []; if (P.shield > 0) buffs.push(`⛨ ${P.shield}`); if (P.critNext) buffs.push('◐ CRIT'); if (P.combatT > 0) buffs.push('⚔ COMBAT'); if (ZONES[G.zone]?.safe) buffs.push('✦ SANCTUARY'); if (D.aleT > 0) buffs.push(`◈ ALE ${fmtTime(D.aleT)}`);
-  const bh = buffs.map(b => `<span class="buff">${b}</span>`).join(''); if (_cache.get('buffs') !== bh) { _cache.set('buffs', bh); $('p-buffs').innerHTML = bh; }
+  const bh = buffs.map(b => `<span class="buff">${b}</span>`).join(''); if (_cache.get('buffs') !== bh) { _cache.set('buffs', bh); $('p-buffs').innerHTML = bh; layoutHudStack(); }
   const nx = xpNext(D.level); setW('xp-fill', D.xp / nx); setT('xp-text', D.level >= 30 ? 'MAX LEVEL' : `LEVEL ${D.level} · ${fmtNum(D.xp)} / ${fmtNum(nx)} XP`);
   setT('wallet', `⬡ ${fmtNum(D.credits)} CR`);
   // hotbar cooldowns
@@ -4866,7 +4866,28 @@ function renderParty() {
     d.onclick = () => { setTarget(b); Sound.sfx('click'); };
     box.appendChild(d);
   }
+  layoutHudStack();
 }
+// On phones the chat sits under your party frames, however many companions you have, and shrinks so it never runs
+// under the joystick.
+function layoutHudStack() {
+  if (!TOUCH) return;
+  const box = $('party'), chat = $('chat'), log = $('chat-log'), joy = $('joy');
+  if (!box || !chat) return;
+  // the party frames go under your own frame (and under the menu buttons, when they sit there in portrait)
+  const pf = $('pframe').getBoundingClientRect(), tm = $('tmenu').getBoundingClientRect();
+  let top = pf.bottom; if (tm.height && tm.left < pf.right && tm.top > pf.top + 20) top = Math.max(top, tm.bottom);
+  box.style.top = `${Math.round(top + 6)}px`;
+  const pb = box.children.length ? box.getBoundingClientRect().bottom : 0;
+  chat.style.top = pb ? `${Math.round(pb + 6)}px` : '';
+  log.style.height = '';
+  if (pb && joy) {
+    const room = joy.getBoundingClientRect().top - (pb + 6) - 8;
+    const h = log.getBoundingClientRect().height;
+    if (room < h) log.style.height = `${Math.max(36, Math.round(room))}px`;
+  }
+}
+addEventListener('resize', () => setTimeout(layoutHudStack, 120));
 function updateParty() {
   const P = G.P;
   for (const d of $('party').children) {
